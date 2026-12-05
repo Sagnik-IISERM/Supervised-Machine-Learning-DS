@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Supervised Machine Learning: A Visual Guide for Physicists &amp; Beginners</title>
+<style>
+  :root {
+    --bg-deep: #0b1120;
+    --bg-mid: #111827;
+    --glass: rgba(15, 23, 42, 0.80);
+    --glass-border: rgba(148, 163, 184, 0.22);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 18% 18%, #16223e 0%, var(--bg-deep) 58%, #060a14 100%);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Expanded Presentation Mode (Pseudo-Fullscreen Fallback) */
+  body.pseudo-fullscreen #deck { height: calc(100vh - 46px); }
+  body.pseudo-fullscreen .slide { padding: 14px 24px 10px 24px; }
+  body.pseudo-fullscreen #navbar { height: 46px; padding: 0 14px; }
+
+  /* Presentation Viewport */
+  #deck {
+    position: relative;
+    width: 100vw;
+    height: calc(100vh - 54px);
+    perspective: 1400px;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 18px 32px 14px 32px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(60px) rotateY(-4deg) scale(0.98);
+    transition:
+      opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+  .slide.prev { transform: translateX(-60px) rotateY(4deg) scale(0.98); }
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0) rotateY(0deg) scale(1);
+    z-index: 5;
+  }
+
+  .slide-header { margin-bottom: 10px; flex-shrink: 0; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+  }
+  h1.slide-title {
+    font-size: clamp(1.25rem, 2.0vw, 1.85rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    line-height: 1.15;
+  }
+  .subtitle {
+    font-size: clamp(0.8rem, 1.0vw, 0.94rem);
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Layout */
+  .slide-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148,163,184,0.28) transparent;
+  }
+  .col-4 { flex: 0 0 41%; }
+  .col-5 { flex: 0 0 47%; }
+  .col-6 { flex: 1; }
+  .col-half { flex: 1; }
+
+  /* Glass Cards */
+  .card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 13px;
+    padding: 11px 14px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+  }
+  .card-canvas {
+    padding: 10px;
+    position: relative;
+    flex: 1;
+    min-height: 200px;
+  }
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 150px;
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(6, 10, 20, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Styled Offline Math Expressions */
+  .math-box {
+    background: rgba(11, 17, 32, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-left: 3px solid var(--cyan);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-family: var(--font-mono);
+    font-size: clamp(0.76rem, 0.96vw, 0.9rem);
+    color: #e0f2fe;
+    line-height: 1.42;
+  }
+  .math-box.rose { border-color: rgba(251, 113, 133, 0.32); border-left-color: var(--rose); }
+  .math-box.emerald { border-color: rgba(52, 211, 153, 0.32); border-left-color: var(--emerald); }
+  .math-box.amber { border-color: rgba(251, 191, 36, 0.32); border-left-color: var(--amber); }
+  .math-box.violet { border-color: rgba(167, 139, 250, 0.32); border-left-color: var(--violet); }
+  .math-note {
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 3px;
+    font-size: 0.88em;
+    line-height: 1.08;
+  }
+  .frac .num { border-bottom: 1.4px solid currentColor; padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+
+  /* Lists & Badges */
+  ul.clean-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  ul.clean-list li {
+    position: relative;
+    padding-left: 14px;
+    font-size: clamp(0.76rem, 0.92vw, 0.86rem);
+    line-height: 1.38;
+    color: #cbd5e1;
+  }
+  ul.clean-list li::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 7px;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--cyan);
+  }
+  ul.clean-list li strong { color: var(--text-main); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    width: fit-content;
+  }
+  .badge.rose { background: rgba(251, 113, 133, 0.14); color: var(--rose); border-color: rgba(251, 113, 133, 0.35); }
+  .badge.emerald { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+  .badge.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+  .badge.violet { background: rgba(167, 139, 250, 0.14); color: var(--violet); border-color: rgba(167, 139, 250, 0.35); }
+
+  /* Controls */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    flex-shrink: 0;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+  .control-group span.val { color: var(--cyan); font-weight: 700; min-width: 32px; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 84px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.28);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    cursor: pointer;
+  }
+
+  .btn {
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn:hover { background: rgba(56, 189, 248, 0.25); transform: translateY(-1px); }
+  .btn.active, .btn.primary {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #0b1120;
+    border-color: transparent;
+    box-shadow: 0 3px 12px rgba(56, 189, 248, 0.35);
+  }
+  .btn.violet { background: rgba(167,139,250,0.14); color: var(--violet); border-color: rgba(167,139,250,0.42); }
+  .btn.violet.active, .btn.violet:hover { background: linear-gradient(135deg, #7c3aed, #a78bfa); color: #fff; border-color: transparent; }
+  .btn.emerald { background: rgba(52,211,153,0.14); color: var(--emerald); border-color: rgba(52,211,153,0.42); }
+  .btn.emerald.active, .btn.emerald:hover { background: linear-gradient(135deg, #059669, #34d399); color: #0b1120; border-color: transparent; }
+  .btn.rose { background: rgba(251,113,133,0.14); color: var(--rose); border-color: rgba(251,113,133,0.42); }
+  .btn.rose.active, .btn.rose:hover { background: linear-gradient(135deg, #e11d48, #fb7185); color: #fff; border-color: transparent; }
+  .btn.amber { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.42); }
+  .btn.amber.active, .btn.amber:hover { background: linear-gradient(135deg, #d97706, #fbbf24); color: #0b1120; border-color: transparent; }
+
+  .drag-hint {
+    position: absolute;
+    top: 7px; right: 9px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: rgba(248, 250, 252, 0.8);
+    background: rgba(11, 17, 32, 0.82);
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .metric-row { display: flex; gap: 7px; flex-wrap: wrap; }
+  .metric-pill {
+    flex: 1; min-width: 82px;
+    background: rgba(11, 17, 32, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 9px;
+    padding: 6px 9px;
+  }
+  .metric-pill .label { font-size: 0.64rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric-pill .value { font-family: var(--font-mono); font-size: 0.94rem; font-weight: 700; margin-top: 2px; }
+
+  .conf-bar-bg { width: 100%; height: 9px; background: rgba(148,163,184,0.2); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .conf-bar-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--amber), var(--emerald)); transition: width 0.15s; }
+
+  /* Bottom Navigation Bar */
+  #navbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 54px;
+    background: rgba(11, 17, 32, 0.94);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    z-index: 60;
+  }
+  .nav-group { display: flex; align-items: center; gap: 7px; }
+  .nav-btn {
+    background: rgba(30, 41, 59, 0.85);
+    color: var(--text-main);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .nav-btn:hover { background: rgba(56, 189, 248, 0.2); border-color: var(--cyan); color: var(--cyan); }
+  .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  #slide-counter { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted); min-width: 60px; text-align: center; }
+  #progress-wrap {
+    flex: 1; max-width: 420px; height: 7px;
+    background: rgba(148, 163, 184, 0.18);
+    border-radius: 999px; margin: 0 14px;
+    cursor: pointer; overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%; width: 5%;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed;
+    top: 16px; left: 50%;
+    transform: translateX(-50%) translateY(-100px);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid var(--cyan);
+    color: var(--text-main);
+    padding: 9px 15px;
+    border-radius: 11px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.82rem;
+    max-width: 90vw;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast button { background: transparent; border: none; color: var(--cyan); font-weight: 700; cursor: pointer; font-size: 0.95rem; }
+
+  /* Slide Grid Modal */
+  #grid-modal {
+    position: fixed; inset: 0;
+    background: rgba(6, 10, 20, 0.95);
+    backdrop-filter: blur(14px);
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    padding: 24px 36px;
+    overflow-y: auto;
+  }
+  #grid-modal.open { display: flex; }
+  .grid-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 11px; }
+  .grid-item {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px; padding: 11px 13px; cursor: pointer; transition: all 0.16s;
+  }
+  .grid-item:hover, .grid-item.current { border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); transform: translateY(-2px); }
+  .grid-item .num { font-family: var(--font-mono); font-size: 0.7rem; color: var(--cyan); margin-bottom: 3px; }
+  .grid-item .name { font-size: 0.82rem; font-weight: 600; color: var(--text-main); line-height: 1.3; }
+
+  /* Title Slide */
+  .title-hero {
+    position: relative; flex: 1;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; z-index: 2;
+  }
+  .title-hero h1 {
+    font-size: clamp(2.1rem, 4.5vw, 3.8rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #ffffff 15%, #38bdf8 60%, #a78bfa 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .title-hero p { font-size: clamp(0.95rem, 1.45vw, 1.22rem); color: #cbd5e1; max-width: 720px; margin-bottom: 22px; }
+  .roadmap-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 24px; }
+  .chip {
+    padding: 6px 13px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.28);
+    font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-main);
+  }
+  .legend-bar {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
+    font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted);
+    background: rgba(15, 23, 42, 0.78); padding: 7px 15px; border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .legend-bar kbd {
+    background: rgba(56,189,248,0.16); color: var(--cyan); padding: 2px 6px;
+    border-radius: 5px; border: 1px solid rgba(56,189,248,0.35); font-weight: 700;
+  }
+
+  /* Tables & Confusion Matrix */
+  table.cheat-table { width: 100%; border-collapse: collapse; font-size: clamp(0.72rem, 0.9vw, 0.84rem); }
+  table.cheat-table th {
+    text-align: left; padding: 8px 10px; background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan); font-family: var(--font-mono); font-size: 0.7rem;
+    text-transform: uppercase; border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  table.cheat-table td { padding: 8px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+  table.cheat-table td:first-child { font-weight: 700; color: var(--text-main); }
+
+  .cm-grid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; font-size: 0.74rem; text-align: center; align-items: center; }
+  .cm-cell { padding: 7px 6px; border-radius: 8px; font-weight: 700; font-family: var(--font-mono); }
+  .cm-tp { background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); color: var(--emerald); }
+  .cm-err { background: rgba(251, 113, 133, 0.16); border: 1px solid rgba(251, 113, 133, 0.45); color: var(--rose); }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- Toast for Fullscreen Fallback & Downloads -->
+<div id="toast">
+  <span id="toast-msg">Expanded view enabled — for true OS fullscreen, open the downloaded HTML file directly in your browser or press F11.</span>
+  <button id="toast-close" title="Dismiss">✕</button>
+</div>
+
+<div id="deck">
+
+  <!-- ==================== SLIDE 1: TITLE ==================== -->
+  <section class="slide active" data-title="Title — Supervised Machine Learning">
+    <canvas id="c-s1" style="position:absolute;inset:0;z-index:1;pointer-events:none;"></canvas>
+    <div class="title-hero">
+      <div class="badge" style="margin-bottom:12px;">21 INTERACTIVE SLIDES • 100% OFFLINE VANILLA HTML5</div>
+      <h1>Supervised Machine Learning</h1>
+      <p>A Visual Beginner's Guide — Built with Physics Intuition</p>
+      <div class="roadmap-chips">
+        <span class="chip" style="border-color:rgba(56,189,248,0.5);color:var(--cyan);">Linear &amp; Logistic Regression</span>
+        <span class="chip" style="border-color:rgba(52,211,153,0.5);color:var(--emerald);">Decision Trees</span>
+        <span class="chip" style="border-color:rgba(251,191,36,0.5);color:var(--amber);">K-Nearest Neighbors</span>
+        <span class="chip" style="border-color:rgba(167,139,250,0.5);color:var(--violet);">Support Vector Machines</span>
+        <span class="chip" style="border-color:rgba(251,113,133,0.5);color:var(--rose);">Evaluation Metrics</span>
+      </div>
+      <div class="legend-bar">
+        <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>Space</kbd> Navigate</span>
+        <span><kbd>F</kbd> Fullscreen</span>
+        <span><kbd>G</kbd> Slide Grid</span>
+        <span><kbd>Drag</kbd> Rotate 3D Scenes</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: WHAT IS SUPERVISED LEARNING? ==================== -->
+  <section class="slide" data-title="What Is Supervised Learning?">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>01 / THE BIG SHIFT</div>
+      <h1 class="slide-title">What Is Supervised Machine Learning?</h1>
+      <p class="subtitle">Instead of hand-coding rules, we feed labeled data (X, y) and let an optimizer minimize an error "energy" (Loss).</p>
+    </div>
+    <div class="slide-body" style="flex-direction:column;gap:11px;">
+      <div style="display:flex;gap:12px;">
+        <div class="card" style="flex:1;border-left:3px solid var(--text-muted);padding:9px 13px;">
+          <div class="badge" style="color:#cbd5e1;border-color:rgba(148,163,184,0.4);background:rgba(148,163,184,0.12);margin-bottom:3px;">Traditional Programming</div>
+          <div style="font-family:var(--font-mono);font-size:0.88rem;color:#fff;">Rules + Data &nbsp;→&nbsp; Answers</div>
+        </div>
+        <div class="card" style="flex:1;border-left:3px solid var(--cyan);padding:9px 13px;">
+          <div class="badge" style="margin-bottom:3px;">Supervised ML</div>
+          <div style="font-family:var(--font-mono);font-size:0.88rem;color:var(--cyan);">Data (X) + Labels (y) &nbsp;→&nbsp; Learned Model</div>
+        </div>
+        <div class="card" style="flex:1.15;border-left:3px solid var(--emerald);padding:9px 13px;">
+          <div class="badge emerald" style="margin-bottom:3px;">The 3-Step Learning Loop</div>
+          <div style="font-family:var(--font-mono);font-size:0.82rem;color:#e2e8f0;">1. Model Guess → 2. Loss (Error Energy) → 3. Minimize</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;flex:1;min-height:0;">
+        <div class="card card-canvas">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <strong style="color:var(--cyan);font-size:0.9rem;">Regression — Predict a Continuous Number</strong>
+            <span class="badge">Energy / Price vs. Feature</span>
+          </div>
+          <div class="canvas-wrap"><canvas id="c-s2-reg"></canvas></div>
+        </div>
+        <div class="card card-canvas">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <strong style="color:var(--rose);font-size:0.9rem;">Classification — Predict a Discrete Class</strong>
+            <span class="badge rose">Signal vs. Background</span>
+          </div>
+          <div class="canvas-wrap"><canvas id="c-s2-clf"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: LINEAR REGRESSION ==================== -->
+  <section class="slide" data-title="Linear Regression — Minimizing SSE">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>02 / LINEAR REGRESSION</div>
+      <h1 class="slide-title">Linear Regression — Minimizing SSE</h1>
+      <p class="subtitle">Fits a straight trend line by minimizing the Sum of Squared Errors (like finding the lowest potential energy state).</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-4">
+        <div class="math-box">
+          ŷ = m · x + c
+          <div class="math-note"><strong>m</strong> = slope, <strong>c</strong> = y-intercept (model parameters).</div>
+        </div>
+        <div class="math-box rose">
+          SSE = Σ (y<sub>i</sub> − ŷ<sub>i</sub>)²
+          <div class="math-note"><strong>Sum of Squared Errors</strong> — red dashed vertical residuals squared and summed.</div>
+        </div>
+        <div class="math-box emerald">
+          m* = <span class="frac"><span class="num">Cov(x, y)</span><span class="den">Var(x)</span></span> &nbsp;&nbsp;|&nbsp;&nbsp; c* = ȳ − m* · x̄
+          <div class="math-note">Exact analytical OLS optimum where ∂(SSE)/∂m = 0 and ∂(SSE)/∂c = 0.</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-pill"><div class="label">Live SSE</div><div class="value" id="s3-sse" style="color:var(--rose);">0.00</div></div>
+          <div class="metric-pill"><div class="label">OLS Optimum</div><div class="value" style="color:var(--emerald);">1.60</div></div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s3"></canvas></div>
+          <div class="controls-bar">
+            <div class="control-group">Slope m: <input type="range" id="s3-m" min="0" max="4" step="0.05" value="0.8"><span class="val" id="s3-m-v">0.80</span></div>
+            <div class="control-group">Intercept c: <input type="range" id="s3-c" min="-2" max="7" step="0.1" value="3.8"><span class="val" id="s3-c-v">3.8</span></div>
+            <button class="btn primary" id="s3-snap">★ Snap to OLS Optimum</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4: FROM 2D LINE TO 3D PLANE ==================== -->
+  <section class="slide" data-title="Multiple Linear Regression — 2D Line to 3D Plane">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>03 / 2D → 3D TRANSITION</div>
+      <h1 class="slide-title">From 2D Line to 3D Plane (Multiple Linear Regression)</h1>
+      <p class="subtitle">Adding a second input feature x₂ lifts the 2D best-fit line into a flat 3D regression plane.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-4">
+        <div class="math-box">
+          ŷ = w<sub>1</sub>x<sub>1</sub> + w<sub>2</sub>x<sub>2</sub> + c
+          <div class="math-note">Still linear in the parameters (w₁, w₂, c) — minimizes vertical SSE rods along Z.</div>
+        </div>
+        <div class="card" style="flex:1;justify-content:center;">
+          <div class="badge" style="margin-bottom:8px;">3D Coordinate Mapping</div>
+          <ul class="clean-list">
+            <li><strong style="color:var(--cyan);">X-Axis (Feature x₁):</strong> First input variable (e.g., Temperature).</li>
+            <li><strong style="color:var(--emerald);">Y-Axis (Feature x₂):</strong> Second input variable (e.g., Pressure).</li>
+            <li><strong style="color:var(--amber);">Z-Axis (Target y):</strong> Continuous predicted output.</li>
+            <li><strong>Higher Dimensions:</strong> With <em>d</em> features, the model fits a flat <em>d</em>-dimensional hyperplane.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap">
+            <canvas id="c-s4"></canvas>
+            <div class="drag-hint">Drag to rotate 3D plane</div>
+          </div>
+          <div class="controls-bar">
+            <button class="btn primary" id="s4-toggle">✨ 2D → 3D Transition</button>
+            <span class="badge" id="s4-badge">View: 3D Plane</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5: LOGISTIC REGRESSION — SIGMOID & CONFIDENCE ==================== -->
+  <section class="slide" data-title="Logistic Regression — Sigmoid, Log-Odds & Confidence">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>04 / LOGISTIC REGRESSION (PART 1)</div>
+      <h1 class="slide-title">Logistic Regression — Sigmoid, Log-Odds &amp; Confidence</h1>
+      <p class="subtitle">Maps an unbounded linear score z = mx + c into a valid probability p̂ ∈ (0, 1) for binary classification.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="math-box">
+          Log-Odds: ln(<span class="frac"><span class="num">p</span><span class="den">1 − p</span></span>) = m·x + c = z<br>
+          Sigmoid: p̂ = σ(z) = <span class="frac"><span class="num">1</span><span class="den">1 + e<sup>−(mx + c)</sup></span></span>
+          <div class="math-note">Decision boundary at <strong>p̂ = 0.5</strong> (z = 0): predict Class 1 if p̂ ≥ 0.5, else Class 0.</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <div class="card" style="flex:1;border-left:3px solid var(--rose);padding:9px 11px;">
+            <div class="badge rose" style="margin-bottom:4px;">Why NOT SSE? #1</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;line-height:1.35;">Squaring a sigmoid creates a <strong>non-convex wavy surface</strong> with local minima traps.</div>
+          </div>
+          <div class="card" style="flex:1;border-left:3px solid var(--amber);padding:9px 11px;">
+            <div class="badge amber" style="margin-bottom:4px;">Why NOT SSE? #2</div>
+            <div style="font-size:0.75rem;color:#cbd5e1;line-height:1.35;">Flat sigmoid tails cause <strong>vanishing gradients</strong> when dead wrong, stalling training.</div>
+          </div>
+        </div>
+        <div class="math-box emerald">
+          Confidence = |p̂ − 0.5| × 200% &nbsp;(or |z|)
+          <div class="math-note">Measures distance from the 0.5 coin-flip boundary: 0% at p̂=0.5, 100% as p̂ → 0 or 1.</div>
+        </div>
+        <div class="card" style="padding:8px 12px;">
+          <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.76rem;">
+            <span id="s5-readout">z=1.50 | p̂=0.82 → Class 1</span>
+            <span id="s5-conf-txt" style="color:var(--emerald);font-weight:700;">Confidence: 64%</span>
+          </div>
+          <div class="conf-bar-bg"><div class="conf-bar-fill" id="s5-conf-bar"></div></div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s5"></canvas></div>
+          <div class="controls-bar">
+            <div class="control-group">m: <input type="range" id="s5-m" min="0.4" max="4" step="0.1" value="1.5"><span class="val" id="s5-mv">1.5</span></div>
+            <div class="control-group">c: <input type="range" id="s5-c" min="-3" max="3" step="0.1" value="0.0"><span class="val" id="s5-cv">0.0</span></div>
+            <div class="control-group">Test x: <input type="range" id="s5-x" min="-4" max="4" step="0.1" value="1.0"><span class="val" id="s5-xv">1.0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6: BINARY CROSS-ENTROPY (LOG LOSS) ==================== -->
+  <section class="slide" data-title="Binary Cross-Entropy (Log Loss)">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>05 / LOGISTIC REGRESSION (PART 2)</div>
+      <h1 class="slide-title">Binary Cross-Entropy (Log Loss)</h1>
+      <p class="subtitle">Derived from Maximum Likelihood Estimation — restores a strictly convex bowl and punishes confident mistakes.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="math-box rose">
+          J = −<span class="frac"><span class="num">1</span><span class="den">n</span></span> Σ [ y<sub>i</sub> ln(p̂<sub>i</sub>) + (1 − y<sub>i</sub>) ln(1 − p̂<sub>i</sub>) ]
+          <div class="math-note">From Joint Likelihood: <strong>L = Π p̂<sub>i</sub><sup>y<sub>i</sub></sup> (1 − p̂<sub>i</sub>)<sup>1−y<sub>i</sub></sup></strong> → take −ln(L)/n.</div>
+        </div>
+        <div class="card" style="flex:1;justify-content:center;">
+          <ul class="clean-list">
+            <li><strong>Strictly Convex Single Bowl:</strong> No local traps — Gradient Descent is guaranteed to find the global minimum.</li>
+            <li><strong>"Arrogance Penalty":</strong> Confident wrong predictions (e.g. y=1, p̂=0.01) shoot loss toward <strong>+∞</strong>!</li>
+            <li><strong>Strong Gradient:</strong> Even when dead wrong, |∂J/∂z| = |p̂ − y| stays near 1.0 so learning never stalls.</li>
+          </ul>
+        </div>
+        <div class="metric-row">
+          <div class="metric-pill"><div class="label">Log Loss</div><div class="value" id="s6-bce" style="color:var(--rose);">2.30</div></div>
+          <div class="metric-pill"><div class="label">Log Grad |p̂−y|</div><div class="value" id="s6-glog" style="color:var(--emerald);">0.90</div></div>
+          <div class="metric-pill"><div class="label">SSE Loss</div><div class="value" id="s6-sse" style="color:var(--amber);">0.81</div></div>
+          <div class="metric-pill"><div class="label">SSE Grad</div><div class="value" id="s6-gsse" style="color:var(--text-muted);">0.08</div></div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s6"></canvas></div>
+          <div class="controls-bar">
+            <button class="btn primary" id="s6-y1">True Label: y = 1</button>
+            <button class="btn" id="s6-y0">True Label: y = 0</button>
+            <div class="control-group">p̂: <input type="range" id="s6-p" min="0.02" max="0.98" step="0.02" value="0.10"><span class="val" id="s6-pv">0.10</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 7: DECISION TREE REGRESSOR ==================== -->
+  <section class="slide" data-title="Decision Tree Regressor — Variance Minimization & Staircase">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>06 / DECISION TREE REGRESSOR</div>
+      <h1 class="slide-title">Decision Tree Regressor — Variance Minimization &amp; Staircase Fit</h1>
+      <p class="subtitle">Greedily tests candidate thresholds across features to pick the cut yielding minimum combined SSE; each leaf predicts its mean ȳ.</p>
+    </div>
+    <div class="slide-body" style="flex-direction:column;gap:8px;">
+      <div class="card" style="padding:7px 12px;border-left:3px solid var(--amber);flex-direction:row;align-items:center;justify-content:space-between;gap:12px;">
+        <div style="font-size:0.76rem;color:#cbd5e1;line-height:1.35;">
+          <strong style="color:var(--amber);">Why does Depth = 4 have fewer than 2⁴ = 16 leaves (e.g., 12)?</strong>
+          A depth-<em>d</em> binary tree has <strong>at most</strong> 2<sup>d</sup> leaves. Stopping rules like <code>min_samples_leaf ≥ 2</code> halt splitting early once a bucket has too few data points — preventing empty or single-point splits!
+        </div>
+        <span class="badge amber" id="s7-counter" style="white-space:nowrap;">Depth: 2 | Active Leaves: 4 (Max 2² = 4)</span>
+      </div>
+      <div style="display:flex;gap:12px;flex:1;min-height:0;">
+        <div class="card card-canvas" style="flex:1.05;">
+          <div style="font-size:0.73rem;font-family:var(--font-mono);color:var(--cyan);margin-bottom:3px;">
+            CYAN CURVE = TRUE NOISY TREND &nbsp;|&nbsp; <span style="color:var(--amber);">ORANGE STAIRCASE = PIECEWISE LEAF AVERAGES</span>
+          </div>
+          <div class="canvas-wrap"><canvas id="c-s7-plot"></canvas></div>
+        </div>
+        <div class="card card-canvas" style="flex:1.15;">
+          <div style="font-size:0.73rem;font-family:var(--font-mono);color:var(--emerald);margin-bottom:3px;">
+            LIVE BINARY TREE (ROOT → INTERNAL SPLITS x ≤ t → LEAF AVERAGES ȳ)
+          </div>
+          <div class="canvas-wrap"><canvas id="c-s7-tree"></canvas></div>
+        </div>
+      </div>
+      <div class="controls-bar" style="margin-top:0;padding-top:6px;">
+        <div class="control-group">Max Depth: <input type="range" id="s7-depth" min="1" max="4" step="1" value="4"><span class="val" id="s7-dv">Depth 4</span></div>
+        <span class="badge emerald" id="s7-mse">Training MSE: 0.00</span>
+        <span style="font-size:0.74rem;color:var(--text-muted);">Rule: <code>min_samples_leaf = 2</code> (nodes with ≤ 3 pts stop splitting early)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 8: DECISION TREE 2D CUTS TO 3D PLATEAUS ==================== -->
+  <section class="slide" data-title="Decision Tree — 2D Cuts to 3D Plateaus">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>07 / 2D → 3D TRANSITION</div>
+      <h1 class="slide-title">Decision Tree — 2D Rectangular Cuts to 3D Plateaus</h1>
+      <p class="subtitle">Each rectangular box in 2D feature space (x₁, x₂) rises into a flat 3D plateau whose height Z is that leaf's constant average ȳ.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-4">
+        <div class="card" style="border-left:3px solid var(--emerald);">
+          <div class="badge emerald" style="margin-bottom:6px;">Color-Coded 3D Block Legend</div>
+          <ul class="clean-list">
+            <li><strong style="color:#38bdf8;">Region A (Cyan):</strong> x₁ ≤ 5, x₂ ≤ 5 → avg ȳ = <strong>22</strong></li>
+            <li><strong style="color:#34d399;">Region B (Emerald):</strong> x₁ &gt; 5, x₂ ≤ 5 → avg ȳ = <strong>78</strong></li>
+            <li><strong style="color:#a78bfa;">Region C (Violet):</strong> x₁ ≤ 5, x₂ &gt; 5 → avg ȳ = <strong>56</strong></li>
+            <li><strong style="color:#fb7185;">Region D (Rose):</strong> x₁ &gt; 5, x₂ &gt; 5 → avg ȳ = <strong>31</strong></li>
+          </ul>
+        </div>
+        <div class="card" style="flex:1;justify-content:center;">
+          <div class="badge" style="margin-bottom:5px;">What This 3D Diagram Tells Us</div>
+          <p style="font-size:0.8rem;color:#cbd5e1;line-height:1.42;">
+            Unlike a smooth tilted linear plane, a Decision Tree approximates any 3D surface with <strong>axis-aligned flat terraces</strong>. Every new test point falling inside a floor rectangle gets that block's exact roof height!
+          </p>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap">
+            <canvas id="c-s8"></canvas>
+            <div class="drag-hint">Drag to rotate 3D plateaus</div>
+          </div>
+          <div class="controls-bar">
+            <button class="btn emerald active" id="s8-toggle">✨ 2D Partitions → 3D Plateaus</button>
+            <span class="badge emerald" id="s8-badge">View: 3D Plateaus</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 9: ENTROPY & GINI (PHYSICS INTUITION) ==================== -->
+  <section class="slide" data-title="Decision Tree Classifier — Entropy & Gini (Physics Intuition)">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>08 / IMPURITY CRITERIA (PHYSICS INTUITION)</div>
+      <h1 class="slide-title">Entropy &amp; Gini Impurity — Statistical Mechanics Meets ML</h1>
+      <p class="subtitle">Classification trees split nodes to minimize disorder (Entropy or Gini) and maximize Information Gain.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="math-box violet">
+          Shannon Entropy: H = −Σ p<sub>i</sub> log<sub>2</sub>(p<sub>i</sub>)
+          <div class="math-note"><strong>Physics Parallel:</strong> Identical to Boltzmann–Gibbs entropy <strong>S = −k<sub>B</sub> Σ p<sub>i</sub> ln(p<sub>i</sub>)</strong> in bits! Pure microstate (all Spin-Up, p=1) → H = 0. 50/50 mix → H = 1.0 bit.</div>
+        </div>
+        <div class="math-box amber">
+          Gini Impurity: G = 1 − Σ p<sub>i</sub>²
+          <div class="math-note"><strong>Probability Meaning:</strong> Reach into a box of particles twice (with replacement) — Gini is the exact probability of drawing two <strong>different</strong> particle types!</div>
+        </div>
+        <div class="math-box emerald" style="font-size:0.74rem;">
+          Weighted Impurity: I<sub>after</sub> = (N<sub>L</sub>/N)I<sub>L</sub> + (N<sub>R</sub>/N)I<sub>R</sub> &nbsp;|&nbsp; IG = H<sub>parent</sub> − H<sub>after</sub>
+        </div>
+        <div class="card" style="padding:8px 12px;">
+          <div style="font-size:0.7rem;font-family:var(--font-mono);color:var(--text-muted);margin-bottom:4px;">WORKED 10-PARTICLE EXAMPLES: Pure (10/0): H=0, G=0 | Skewed (8/2): H=0.722, G=0.320 | Max (5/5): H=1.000, G=0.500</div>
+          <div id="s9-balls" style="display:flex;gap:5px;margin-bottom:6px;"></div>
+          <div class="metric-row">
+            <div class="metric-pill"><div class="label">Box Mix</div><div class="value" id="s9-mix" style="font-size:0.82rem;">8 Red / 2 Cyan</div></div>
+            <div class="metric-pill"><div class="label">Entropy H</div><div class="value" id="s9-ent" style="color:var(--violet);">0.722</div></div>
+            <div class="metric-pill"><div class="label">Gini G</div><div class="value" id="s9-gini" style="color:var(--amber);">0.320</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s9"></canvas></div>
+          <div class="controls-bar">
+            <div class="control-group">10-Particle Box (Red Count): <input type="range" id="s9-red" min="0" max="10" step="1" value="8"><span class="val" id="s9-rv">8 / 10</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 10: STEP-BY-STEP 2D BOX & LIVE ENTROPY CALCULATION ==================== -->
+  <section class="slide" data-title="Decision Tree — Step-by-Step 2D Box & Live Entropy">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>09 / LIVE ENTROPY &amp; INFORMATION GAIN</div>
+      <h1 class="slide-title">2D Box Diagram &amp; Explicit Live Entropy Calculation</h1>
+      <p class="subtitle">16 labeled points (8 Signal Cyan, 8 Background Rose) — step through each axis-aligned cut and verify every number!</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="card" style="flex:1;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:0.75rem;line-height:1.48;" id="s10-calc-panel">
+          <!-- Populated dynamically with exact live numbers -->
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s10-box"></canvas></div>
+          <div class="controls-bar">
+            <button class="btn primary" data-s10="0">Initial (Root)</button>
+            <button class="btn" data-s10="1">Step 1: Cut 1</button>
+            <button class="btn" data-s10="2">Step 2: Cut 2</button>
+            <button class="btn" data-s10="3">Step 3: Cut 3</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 11: KNN & FEATURE NORMALIZATION (Z-SCORE + LIVE EXAMPLE) ==================== -->
+  <section class="slide" data-title="KNN & Feature Normalization — Z-Score + Live Point Example">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>10 / K-NEAREST NEIGHBORS (PART 1)</div>
+      <h1 class="slide-title">KNN &amp; Feature Normalization — Z-Score &amp; Live Proof</h1>
+      <p class="subtitle">Classifier = majority vote of K nearest; Regressor = mean y of K nearest. Expands until K points are found — distance scale is critical!</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="math-box amber">
+          Z-Score: x' = <span class="frac"><span class="num">x − μ</span><span class="den">σ</span></span> &nbsp;|&nbsp; Min-Max: x' = <span class="frac"><span class="num">x − x<sub>min</sub></span><span class="den">x<sub>max</sub> − x<sub>min</sub></span></span>
+          <div class="math-note"><strong>Z-Score Intuition:</strong> Converts any feature into <strong>dimensionless</strong> standard deviations (σ) from the mean — like rescaling meters and eV into dimensionless coordinates so one large unit doesn't drown out another!</div>
+        </div>
+        <div class="card" style="padding:10px 12px;border-left:3px solid var(--cyan);flex:1;justify-content:center;" id="s11-live-box">
+          <!-- Populated dynamically with exact Point A, Point B, Test Q distances -->
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s11"></canvas></div>
+          <div class="controls-bar">
+            <button class="btn rose active" data-s11="raw">Raw Units</button>
+            <button class="btn emerald" data-s11="zscore">Z-Score (Standardized)</button>
+            <button class="btn" data-s11="minmax">Min-Max [0, 1]</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 12: CHOOSING K & EVEN-K TIES (FIXED POINTER/TOUCH) ==================== -->
+  <section class="slide" data-title="Choosing K & Handling Even-K Ties">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>11 / K-NEAREST NEIGHBORS (PART 2)</div>
+      <h1 class="slide-title">Choosing K &amp; Breaking Even-K Ties (Interactive)</h1>
+      <p class="subtitle">Odd K avoids binary ties; if K is even and votes tie (2 vs 2), break ties by distance-weighted voting (closest group wins).</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-4">
+        <div class="card">
+          <ul class="clean-list">
+            <li><strong>What is K?</strong> Number of nearest neighbors consulted for a prediction.</li>
+            <li><strong>Even-K Tie:</strong> If K=4 grabs 2 Cyan &amp; 2 Rose, unweighted voting stalls.</li>
+            <li><strong>Distance Weighting:</strong> Weight each vote by <strong>1 / d</strong> (or pick lowest cumulative distance) so closer neighbors win!</li>
+          </ul>
+        </div>
+        <div class="metric-row">
+          <div class="metric-pill"><div class="label">Query (x₁, x₂)</div><div class="value" id="s12-coords" style="font-size:0.84rem;color:var(--amber);">(0.0, 0.0)</div></div>
+          <div class="metric-pill"><div class="label">Vote Tally</div><div class="value" id="s12-tally" style="font-size:0.82rem;">2 C vs 2 R</div></div>
+        </div>
+        <div class="math-box" id="s12-tiebox" style="font-size:0.76rem;">
+          Click or touch anywhere on the canvas — verify +Y is UP!
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap">
+            <canvas id="c-s12" style="cursor:crosshair;touch-action:none;"></canvas>
+            <div class="drag-hint">Click / Touch / Drag ★ anywhere</div>
+          </div>
+          <div class="controls-bar">
+            <div class="control-group">K: <input type="range" id="s12-k" min="1" max="9" step="1" value="4"><span class="val" id="s12-kv">K = 4</span></div>
+            <button class="btn amber" id="s12-preset">⚖ Demo Tie Case (K=4)</button>
+            <button class="btn emerald active" id="s12-wbtn">✓ Distance Weighting: ON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 13: OPTIMAL K — TRAINING VS VALIDATION ERROR ==================== -->
+  <section class="slide" data-title="Optimal K — Training Error vs. Validation Error">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>12 / BIAS-VARIANCE TRADEOFF</div>
+      <h1 class="slide-title">Optimal K — Training Error vs. Validation Error</h1>
+      <p class="subtitle">Pick K at the bottom of the Validation Error U-curve (2 input features shown; scales to p-dimensional Euclidean space).</p>
+    </div>
+    <div class="slide-body" style="flex-direction:column;gap:9px;">
+      <div style="display:flex;gap:12px;">
+        <div class="card" style="flex:1;padding:8px 12px;border-left:3px solid var(--cyan);">
+          <strong style="color:var(--cyan);font-size:0.8rem;">Training Error (Memorization)</strong>
+          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:2px;">Measured on the <em>same</em> data used to fit the model. At <strong>K=1</strong>, every point is its own closest neighbor → <strong>0% error</strong> (pure memorization, NOT real skill!).</div>
+        </div>
+        <div class="card" style="flex:1;padding:8px 12px;border-left:3px solid var(--rose);">
+          <strong style="color:var(--rose);font-size:0.8rem;">Validation Error (True Generalization)</strong>
+          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:2px;">Measured on <em>held-out unseen</em> data kept separate to tune K. Forms a classic <strong>U-curve</strong>: high at K=1 (Overfitting), lowest at Sweet Spot, high at large K (Underfitting).</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex:1;min-height:0;">
+        <div class="card card-canvas" style="flex:1.15;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+            <span style="font-size:0.74rem;font-family:var(--font-mono);color:var(--amber);">ERROR RATE % vs. K (U-CURVE)</span>
+            <span class="badge emerald" id="s13-zone">Optimal Sweet Spot</span>
+          </div>
+          <div class="canvas-wrap"><canvas id="c-s13-err"></canvas></div>
+        </div>
+        <div class="card card-canvas" style="flex:0.85;">
+          <div style="font-size:0.74rem;font-family:var(--font-mono);color:var(--cyan);margin-bottom:3px;">2D BOUNDARY PREVIEW (2 FEATURES)</div>
+          <div class="canvas-wrap"><canvas id="c-s13-map"></canvas></div>
+        </div>
+      </div>
+      <div class="controls-bar" style="margin-top:0;padding-top:6px;">
+        <div class="control-group">Select K: <input type="range" id="s13-k" min="0" max="5" step="1" value="2"><span class="val" id="s13-kv">K = 5</span></div>
+        <span style="font-size:0.76rem;color:var(--text-muted);" id="s13-stat">Train Error: 10% | Validation Error: 11% (Best Generalization!)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 14: 3D KNN (USER-SELECTABLE TEST POINT) ==================== -->
+  <section class="slide" data-title="3D KNN — From Circle to Sphere">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>13 / 3D NEIGHBORHOOD SPHERE</div>
+      <h1 class="slide-title">3D KNN — From Circle to Sphere (Custom Test Point)</h1>
+      <p class="subtitle">Move the Test Point anywhere in 3D space using X, Y, Z sliders or pick a random point; switch between Classifier and Regressor.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-4">
+        <div style="display:flex;gap:6px;">
+          <button class="btn primary" id="s14-clf" style="flex:1;justify-content:center;">Classifier (Vote)</button>
+          <button class="btn amber" id="s14-reg" style="flex:1;justify-content:center;">Regressor (Mean)</button>
+        </div>
+        <div class="card" style="padding:9px 12px;gap:6px;">
+          <div class="control-group" style="justify-content:space-between;">Test X: <input type="range" id="s14-x" min="-4" max="4" step="0.2" value="1.0" style="width:120px;"><span class="val" id="s14-xv">1.0</span></div>
+          <div class="control-group" style="justify-content:space-between;">Test Y: <input type="range" id="s14-y" min="-4" max="4" step="0.2" value="0.6" style="width:120px;"><span class="val" id="s14-yv">0.6</span></div>
+          <div class="control-group" style="justify-content:space-between;">Test Z: <input type="range" id="s14-z" min="-4" max="4" step="0.2" value="0.8" style="width:120px;"><span class="val" id="s14-zv">0.8</span></div>
+          <button class="btn violet" id="s14-rand" style="justify-content:center;margin-top:2px;">🎲 Random Test Point</button>
+        </div>
+        <div class="card" style="border-left:3px solid var(--cyan);flex:1;justify-content:center;gap:6px;">
+          <div class="badge" id="s14-mode-lbl">3D CLASSIFIER OUTPUT</div>
+          <div style="font-family:var(--font-mono);font-size:0.74rem;color:#cbd5e1;line-height:1.4;" id="s14-detail"></div>
+          <div class="metric-pill" style="border-color:var(--cyan);">
+            <div class="label">Predicted Output</div>
+            <div class="value" id="s14-pred" style="color:var(--cyan);font-size:1.05rem;">Class A</div>
+          </div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap">
+            <canvas id="c-s14"></canvas>
+            <div class="drag-hint">Drag to rotate 3D sphere</div>
+          </div>
+          <div class="controls-bar">
+            <div class="control-group">Neighbors K: <input type="range" id="s14-k" min="1" max="7" step="1" value="5"><span class="val" id="s14-kv">K = 5</span></div>
+            <span style="font-size:0.75rem;color:var(--text-muted);" id="s14-coords">Query: (1.0, 0.6, 0.8)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 15: SVC — HARD VS SOFT MARGIN & PARAMETER C ==================== -->
+  <section class="slide" data-title="Support Vector Classifier (SVC) & Parameter C">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>14 / SUPPORT VECTOR CLASSIFIER (SVC)</div>
+      <h1 class="slide-title">Hard vs. Soft Margin &amp; The Parameter C</h1>
+      <p class="subtitle">Finds the widest margin street pinned by Support Vectors. Note the two textbook conventions for C below!</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="card" style="padding:9px 12px;border-left:3px solid var(--amber);">
+          <div class="badge amber" style="margin-bottom:4px;">⚠ Convention Alert (For Physicists!)</div>
+          <p style="font-size:0.75rem;color:#cbd5e1;line-height:1.38;">
+            Both textbooks are right — they just use inverse definitions (<strong>C<sub>ISLR</sub> ∝ 1 / C<sub>sklearn</sub></strong>):<br>
+            • <strong>ISLR Budget C (Σξ<sub>i</sub> ≤ C):</strong> Bigger C = larger violation budget → <strong>BROADER</strong>, more tolerant margin.<br>
+            • <strong>scikit-learn Penalty C (½‖w‖² + CΣξ<sub>i</sub>):</strong> Bigger C = heavier penalty → <strong>NARROWER</strong>, stricter margin.
+          </p>
+        </div>
+        <div class="card" style="padding:9px 12px;border-left:3px solid var(--violet);">
+          <ul class="clean-list">
+            <li><strong>Max Margin (Hard):</strong> Zero errors allowed — breaks on overlap.</li>
+            <li><strong>Soft Margin (SVC):</strong> Allows slack violations ξ<sub>i</sub> for robustness.</li>
+            <li><strong>Support Vectors:</strong> Boundary/violating points that act like rigid pins setting the hyperplane's position and slope.</li>
+          </ul>
+        </div>
+        <div class="metric-row">
+          <div class="metric-pill"><div class="label">Margin Width</div><div class="value" id="s15-mw" style="color:var(--violet);">Wide</div></div>
+          <div class="metric-pill"><div class="label">Violations</div><div class="value" id="s15-viol" style="color:var(--amber);">3</div></div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s15"></canvas></div>
+          <div class="controls-bar">
+            <button class="btn emerald active" id="s15-islr">ISLR Budget C (↑C = Wider)</button>
+            <button class="btn violet" id="s15-skl">scikit-learn Penalty C (↑C = Narrower)</button>
+            <div class="control-group">C: <input type="range" id="s15-c" min="1" max="10" step="1" value="6"><span class="val" id="s15-cv">C = 6</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 16: SVM — LINEAR VS RBF KERNELS ==================== -->
+  <section class="slide" data-title="SVM — Linear vs. RBF Kernels (Worked Examples)">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>15 / SUPPORT VECTOR MACHINES (KERNELS)</div>
+      <h1 class="slide-title">Linear vs. RBF Kernels — Formulas &amp; Worked Examples</h1>
+      <p class="subtitle">SVM generalizes SVC by replacing dot products with a Kernel K(x₁, x₂) measuring similarity in a lifted feature space.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="math-box">
+          Linear Kernel: K(x₁, x₂) = x₁ · x₂ = x₁ₐx₂ₐ + x₁<sub>b</sub>x₂<sub>b</sub>
+          <div class="math-note"><strong>Example:</strong> x₁=(2, 1), x₂=(3, 4) → K = 2(3) + 1(4) = <strong>10</strong>. Best for linearly separable or high-D sparse data (e.g. text).</div>
+        </div>
+        <div class="math-box violet">
+          RBF (Gaussian) Kernel: K(x₁, x₂) = exp(−γ ‖x₁ − x₂‖²)
+          <div class="math-note"><strong>Example (γ = 0.5):</strong><br>
+          • Identical (d = 0): K = e⁰ = <strong>1.000</strong> (max similarity)<br>
+          • Nearby (d = 1): K = e<sup>−0.5(1)</sup> = <strong>0.607</strong><br>
+          • Far (d = 3): K = e<sup>−0.5(9)</sup> = <strong>0.011</strong> (almost zero!)</div>
+        </div>
+        <div class="card" style="padding:8px 12px;border-left:3px solid var(--emerald);font-size:0.76rem;color:#cbd5e1;line-height:1.38;">
+          <strong style="color:var(--emerald);">Physics Analogy:</strong> RBF is simply a localized Gaussian potential bump centered on each support vector; <strong>γ = 1/(2σ²)</strong> controls how narrow or broad the bump is!
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div style="font-size:0.74rem;font-family:var(--font-mono);color:var(--violet);margin-bottom:4px;">RBF KERNEL SIMILARITY vs. DISTANCE ‖x₁ − x₂‖</div>
+          <div class="canvas-wrap"><canvas id="c-s16"></canvas></div>
+          <div class="controls-bar">
+            <div class="control-group">Gamma γ: <input type="range" id="s16-g" min="0.1" max="3.0" step="0.1" value="0.5"><span class="val" id="s16-gv">0.5</span></div>
+            <span class="badge violet" id="s16-info">d=1 → K=0.607 | d=3 → K=0.011</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 17: THE KERNEL TRICK (2D -> 3D) ==================== -->
+  <section class="slide" data-title="The Kernel Trick — 2D Non-Separable Rings to 3D Plane">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>16 / 2D → 3D KERNEL LIFT</div>
+      <h1 class="slide-title">The Kernel Trick — 2D Rings → 3D Flat Hyperplane</h1>
+      <p class="subtitle">Adding z = x₁² + x₂² lifts concentric 2D rings into a 3D paraboloid where a flat 3D hyperplane slices cleanly between them.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-4">
+        <div class="card" style="border-left:3px solid var(--rose);flex:1;justify-content:center;gap:8px;">
+          <div class="badge rose" id="s17-badge">STAGE 1: 2D NON-SEPARABLE</div>
+          <p style="font-size:0.82rem;color:#cbd5e1;line-height:1.45;" id="s17-text">
+            In 2D input space (x₁, x₂), inner Cyan points are trapped inside an outer Rose ring. <strong>No straight line can separate them!</strong>
+          </p>
+        </div>
+        <div class="metric-row">
+          <div class="metric-pill"><div class="label">Accuracy</div><div class="value" id="s17-acc" style="color:var(--rose);">52%</div></div>
+          <div class="metric-pill"><div class="label">Boundary</div><div class="value" id="s17-bnd" style="font-size:0.8rem;color:var(--amber);">2D Line</div></div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap">
+            <canvas id="c-s17"></canvas>
+            <div class="drag-hint" id="s17-hint">Stage 1: Straight line fails</div>
+          </div>
+          <div class="controls-bar">
+            <button class="btn rose active" data-s17="0">1. 2D Input Space</button>
+            <button class="btn violet" data-s17="1">2. Lift to 3D (z=x₁²+x₂²)</button>
+            <button class="btn emerald" data-s17="2">3. 3D Plane → 2D Circle</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 18 (NEW!): NON-LINEAR SVM BOUNDARIES IN 2D ==================== -->
+  <section class="slide" data-title="Non-Linear SVM Boundaries — Curved & Multi-Region Contours">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>17 / NON-LINEAR SVM CONTOURS (NEW!)</div>
+      <h1 class="slide-title">Non-Linear SVM Boundaries in 2D — Zero-Equipotential Contours</h1>
+      <p class="subtitle">An RBF SVM sums localized Gaussian bumps: f(x) = Σ α<sub>i</sub> y<sub>i</sub> exp(−γ‖x − x<sub>i</sub>‖²) + b. The boundary is the contour f(x₁, x₂) = 0!</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-4">
+        <div class="card" style="border-left:3px solid var(--violet);">
+          <div class="badge violet" style="margin-bottom:5px;">Physics Intuition: Potential Landscape</div>
+          <p style="font-size:0.78rem;color:#cbd5e1;line-height:1.42;">
+            Each positive Support Vector adds a <strong>positive Gaussian hill</strong>; each negative Support Vector digs a <strong>negative Gaussian well</strong>. Slicing that 3D potential landscape at <strong>sea level f(x₁, x₂) = 0</strong> produces arbitrary curved, wavy, or disconnected 2D boundaries!
+          </p>
+        </div>
+        <div class="card" style="gap:7px;">
+          <div style="font-size:0.72rem;font-family:var(--font-mono);color:var(--text-muted);">1. SELECT NON-LINEAR DATASET</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn primary" data-s18d="moons">Two Moons</button>
+            <button class="btn" data-s18d="xor">XOR Checkerboard</button>
+            <button class="btn" data-s18d="rings">Concentric Islands</button>
+          </div>
+          <div style="font-size:0.72rem;font-family:var(--font-mono);color:var(--text-muted);margin-top:4px;">2. SELECT KERNEL</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn rose" data-s18k="linear">Linear (Fails!)</button>
+            <button class="btn violet active" data-s18k="rbf">RBF (Gaussian)</button>
+            <button class="btn emerald" data-s18k="poly">Polynomial (Deg 3)</button>
+          </div>
+        </div>
+        <div class="metric-pill" style="border-color:var(--violet);">
+          <div class="label">Active Contour Behavior</div>
+          <div class="value" id="s18-status" style="font-size:0.8rem;color:var(--emerald);">RBF fits smooth curved moon boundary!</div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s18-svm"></canvas></div>
+          <div class="controls-bar">
+            <div class="control-group">RBF Gamma γ: <input type="range" id="s18-gamma" min="0.1" max="4.0" step="0.1" value="1.2"><span class="val" id="s18-gv">1.2</span></div>
+            <span style="font-size:0.74rem;color:var(--text-muted);">Low γ = smooth broad curve • High γ = tight local islands</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 19: REGRESSION EVALUATION METRICS ==================== -->
+  <section class="slide" data-title="Regression Metrics — SSE, SST, RMSE, R² & MAPE">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>18 / REGRESSION METRICS</div>
+      <h1 class="slide-title">Regression Evaluation — SSE, SST, RMSE, R² &amp; MAPE</h1>
+      <p class="subtitle">Pull the outlier vertically and watch SSE, RMSE, R², and MAPE respond relative to the flat mean baseline ȳ (SST).</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="math-box" style="font-size:0.74rem;">
+          <strong>SSE</strong> = Σ(y<sub>i</sub> − ŷ<sub>i</sub>)² &nbsp;(error from <em>your model</em>)<br>
+          <strong>SST</strong> = Σ(y<sub>i</sub> − ȳ)² &nbsp;(spread around <em>flat mean baseline</em>)
+        </div>
+        <div class="math-box emerald" style="font-size:0.74rem;">
+          <strong>RMSE</strong> = √(SSE / n) &nbsp;(error in original units of y; outlier-sensitive)<br>
+          <strong>R²</strong> = 1 − <span class="frac"><span class="num">SSE</span><span class="den">SST</span></span> &nbsp;(1 = perfect, 0 = mean guess, &lt;0 = worse)
+        </div>
+        <div class="math-box amber" style="font-size:0.74rem;">
+          <strong>MAPE</strong> = <span class="frac"><span class="num">100%</span><span class="den">n</span></span> Σ |<span class="frac"><span class="num">y<sub>i</sub> − ŷ<sub>i</sub></span><span class="den">y<sub>i</sub></span></span>| &nbsp;(Acc ≈ 100% − MAPE; diverges if y<sub>i</sub> = 0!)
+        </div>
+        <div class="metric-row">
+          <div class="metric-pill"><div class="label">SSE / SST</div><div class="value" id="s19-ss" style="font-size:0.78rem;color:var(--cyan);">2.5 / 80</div></div>
+          <div class="metric-pill"><div class="label">RMSE</div><div class="value" id="s19-rmse" style="color:var(--rose);">0.50</div></div>
+          <div class="metric-pill"><div class="label">R²</div><div class="value" id="s19-r2" style="color:var(--emerald);">0.97</div></div>
+          <div class="metric-pill"><div class="label">MAPE</div><div class="value" id="s19-mape" style="color:var(--amber);">6.4%</div></div>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div class="canvas-wrap"><canvas id="c-s19-reg"></canvas></div>
+          <div class="controls-bar">
+            <div class="control-group">Pull Outlier Δy: <input type="range" id="s19-out" min="-5" max="8" step="0.5" value="0"><span class="val" id="s19-ov">0.0</span></div>
+            <span style="font-size:0.74rem;color:var(--text-muted);">Cyan = Fitted Line | Amber Dashed = Flat Mean ȳ (SST)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 20: CLASSIFICATION EVALUATION METRICS ==================== -->
+  <section class="slide" data-title="Classification Metrics — TP, TN, FP, FN & Confusion Matrix">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>19 / CLASSIFICATION METRICS</div>
+      <h1 class="slide-title">TP, TN, FP, FN &amp; The Confusion Matrix</h1>
+      <p class="subtitle">Why 99% Accuracy can be a trap on imbalanced datasets — and how Precision (Purity), Recall (Efficiency), and F1 reveal the truth.</p>
+    </div>
+    <div class="slide-body">
+      <div class="col col-5">
+        <div class="card" style="padding:8px 11px;font-size:0.73rem;color:#cbd5e1;line-height:1.38;">
+          <div><strong style="color:var(--emerald);">TP (True Positive):</strong> Actual Signal, Pred Signal — <em>Correct Detection!</em></div>
+          <div><strong style="color:var(--emerald);">TN (True Negative):</strong> Actual Bkg, Pred Bkg — <em>Correct Rejection!</em></div>
+          <div><strong style="color:var(--rose);">FP (False Positive / Type I):</strong> Actual Bkg, Pred Signal — <em>False Alarm!</em></div>
+          <div><strong style="color:var(--rose);">FN (False Negative / Type II):</strong> Actual Signal, Pred Bkg — <em>Missed Signal!</em></div>
+        </div>
+        <div class="math-box" style="font-size:0.74rem;padding:7px 11px;">
+          Acc = <span class="frac"><span class="num">TP+TN</span><span class="den">Total</span></span> &nbsp;|&nbsp;
+          Prec = <span class="frac"><span class="num">TP</span><span class="den">TP+FP</span></span> &nbsp;|&nbsp;
+          Rec = <span class="frac"><span class="num">TP</span><span class="den">TP+FN</span></span> &nbsp;|&nbsp;
+          F1 = <span class="frac"><span class="num">2·P·R</span><span class="den">P+R</span></span>
+        </div>
+        <div class="card" style="padding:8px 11px;">
+          <div class="cm-grid">
+            <div></div><div style="color:var(--cyan);font-weight:700;">Pred: Pos</div><div style="color:var(--text-muted);font-weight:700;">Pred: Neg</div>
+            <div style="color:var(--cyan);font-weight:700;text-align:right;padding-right:4px;">Actual: Pos</div>
+            <div class="cm-cell cm-tp">TP: <span id="cm-tp-v">45</span></div>
+            <div class="cm-cell cm-err">FN: <span id="cm-fn-v">5</span></div>
+            <div style="color:var(--text-muted);font-weight:700;text-align:right;padding-right:4px;">Actual: Neg</div>
+            <div class="cm-cell cm-err">FP: <span id="cm-fp-v">5</span></div>
+            <div class="cm-cell cm-tp">TN: <span id="cm-tn-v">45</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;">
+            <div class="control-group">TP: <input type="range" id="s20-tp" min="0" max="100" value="45" style="width:68px;"></div>
+            <div class="control-group">FN: <input type="range" id="s20-fn" min="0" max="100" value="5" style="width:68px;"></div>
+            <div class="control-group">FP: <input type="range" id="s20-fp" min="0" max="100" value="5" style="width:68px;"></div>
+            <div class="control-group">TN: <input type="range" id="s20-tn" min="0" max="100" value="45" style="width:68px;"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="btn primary" data-s20="bal">Balanced Good</button>
+          <button class="btn rose" data-s20="trap">99% Imbalance Trap</button>
+          <button class="btn emerald" data-s20="rec">High-Recall Detector</button>
+        </div>
+      </div>
+      <div class="col col-6">
+        <div class="card card-canvas">
+          <div style="font-size:0.74rem;font-family:var(--font-mono);color:var(--cyan);margin-bottom:4px;">LIVE METRIC DASHBOARD (0% – 100%)</div>
+          <div class="canvas-wrap"><canvas id="c-s20-cm"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 21: SUMMARY CHEAT SHEET ==================== -->
+  <section class="slide" data-title="Summary Cheat Sheet — Picking the Right Algorithm">
+    <div class="slide-header">
+      <div class="eyebrow"><span class="dot"></span>20 / COMPLETE SUMMARY</div>
+      <h1 class="slide-title">Summary Cheat Sheet — Picking the Right Algorithm</h1>
+      <p class="subtitle">Start simple, normalize features for distance/margin models, validate on unseen data, and always understand the geometry!</p>
+    </div>
+    <div class="slide-body" style="flex-direction:column;gap:12px;">
+      <div class="card" style="padding:10px 14px;overflow-x:auto;">
+        <table class="cheat-table">
+          <thead>
+            <tr>
+              <th>Algorithm</th><th>Task</th><th>Decision Geometry</th><th>Needs Scaling?</th><th>Key Hyperparameter</th><th>When to Use / Watch Out</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="color:var(--cyan);">Linear Regression</td><td>Regression</td><td>Line / Flat 3D Plane</td><td>Recommended</td><td>Regularization (λ)</td><td>Clear linear trend; fails if no correlation</td></tr>
+            <tr><td style="color:var(--rose);">Logistic Regression</td><td>Classification</td><td>Sigmoid + Straight Cut</td><td>Yes</td><td>Regularization / Threshold</td><td>Need calibrated probabilities &amp; interpretability</td></tr>
+            <tr><td style="color:var(--emerald);">Decision Trees</td><td>Both</td><td>Axis-Aligned Boxes / Terraces</td><td>No</td><td><code>max_depth</code>, <code>min_samples_leaf</code></td><td>Non-linear steps; watch out for overfitting</td></tr>
+            <tr><td style="color:var(--amber);">K-Nearest Neighbors</td><td>Both</td><td>2D Circle / 3D Sphere</td><td>Mandatory!</td><td><code>K</code>, distance metric</td><td>Small clean clusters; slow in high dimensions</td></tr>
+            <tr><td style="color:var(--violet);">SVM (Linear / RBF)</td><td>Classification</td><td>Widest Street / Non-linear Contours</td><td>Mandatory!</td><td><code>C</code>, Kernel, <code>γ</code></td><td>Complex curved boundaries &amp; high-D margins</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;background:linear-gradient(135deg, rgba(56,189,248,0.14), rgba(167,139,250,0.16));border-color:rgba(56,189,248,0.4);">
+        <div>
+          <h2 style="font-size:1.25rem;font-weight:700;color:#fff;">Thank You — Questions &amp; Discussion!</h2>
+          <p style="font-size:0.84rem;color:#cbd5e1;margin-top:2px;">Core Mantra: <strong>Model → Measure Loss → Optimize → Validate on Unseen Data</strong></p>
+        </div>
+        <button class="btn primary" id="s21-restart">↺ Restart from Slide 1</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+<nav id="navbar">
+  <div class="nav-group">
+    <button class="nav-btn" id="btn-prev">← Prev</button>
+    <span id="slide-counter">1 / 21</span>
+    <button class="nav-btn" id="btn-next">Next →</button>
+  </div>
+  <div id="progress-wrap" title="Click to jump"><div id="progress-fill"></div></div>
+  <div class="nav-group">
+    <button class="nav-btn" id="btn-dl" title="Download standalone HTML file">⬇ Download HTML</button>
+    <button class="nav-btn" id="btn-grid" title="Slide Overview (G)">⊞ Grid (G)</button>
+    <button class="nav-btn" id="btn-fs" title="Toggle Fullscreen (F)">⛶ Fullscreen (F)</button>
+  </div>
+</nav>
+
+<!-- ==================== SLIDE GRID MODAL ==================== -->
+<div id="grid-modal">
+  <div class="grid-header">
+    <div>
+      <h2 style="font-size:1.3rem;font-weight:700;">Slide Overview (21 Slides)</h2>
+      <p style="font-size:0.8rem;color:var(--text-muted);">Click any slide to jump directly there (or press Esc)</p>
+    </div>
+    <button class="nav-btn" id="btn-close-grid">✕ Close</button>
+  </div>
+  <div class="grid-cards" id="grid-cards"></div>
+</div>
+
+<script>
+(() => {
+  /* =========================================================
+     1. NAVIGATION, FULLSCREEN FALLBACK & DOWNLOAD HTML
+  ========================================================= */
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const totalSlides = slides.length;
+  let currentSlide = 0;
+
+  const counterEl = document.getElementById('slide-counter');
+  const progressFill = document.getElementById('progress-fill');
+  const progressWrap = document.getElementById('progress-wrap');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  const btnFs = document.getElementById('btn-fs');
+  const gridModal = document.getElementById('grid-modal');
+  const gridCards = document.getElementById('grid-cards');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    document.getElementById('toast-msg').textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 6000);
+  }
+  document.getElementById('toast-close').addEventListener('click', () => toastEl.classList.remove('show'));
+
+  slides.forEach((s, i) => {
+    const item = document.createElement('div');
+    item.className = 'grid-item';
+    item.innerHTML = `<div class="num">${i + 1} / ${totalSlides}</div><div class="name">${s.dataset.title || 'Slide ' + (i + 1)}</div>`;
+    item.addEventListener('click', () => { goToSlide(i); gridModal.classList.remove('open'); });
+    gridCards.appendChild(item);
+  });
+
+  function goToSlide(idx) {
+    if (idx < 0 || idx >= totalSlides) return;
+    currentSlide = idx;
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'prev');
+      if (i === currentSlide) s.classList.add('active');
+      else if (i < currentSlide) s.classList.add('prev');
+    });
+    counterEl.textContent = `${currentSlide + 1} / ${totalSlides}`;
+    progressFill.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+    btnPrev.disabled = currentSlide === 0;
+    btnNext.disabled = currentSlide === totalSlides - 1;
+    Array.from(gridCards.children).forEach((el, i) => el.classList.toggle('current', i === currentSlide));
+    setTimeout(resizeAllCanvases, 40);
+  }
+
+  btnPrev.addEventListener('click', () => goToSlide(currentSlide - 1));
+  btnNext.addEventListener('click', () => goToSlide(currentSlide + 1));
+  document.getElementById('s21-restart').addEventListener('click', () => goToSlide(0));
+
+  progressWrap.addEventListener('click', (e) => {
+    const rect = progressWrap.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    goToSlide(Math.min(totalSlides - 1, Math.floor(pct * totalSlides)));
+  });
+
+  document.getElementById('btn-grid').addEventListener('click', () => gridModal.classList.toggle('open'));
+  document.getElementById('btn-close-grid').addEventListener('click', () => gridModal.classList.remove('open'));
+
+  function updateFsButton() {
+    const isNative = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+    const isPseudo = document.body.classList.contains('pseudo-fullscreen');
+    btnFs.innerHTML = (isNative || isPseudo) ? '✕ Exit Fullscreen (F)' : '⛶ Fullscreen (F)';
+    setTimeout(resizeAllCanvases, 80);
+  }
+
+  function enablePseudoFullscreen() {
+    const active = document.body.classList.toggle('pseudo-fullscreen');
+    updateFsButton();
+    if (active) showToast('Expanded Presentation Mode enabled — open the downloaded HTML file in your browser for native OS fullscreen.');
+  }
+
+  async function toggleFullscreen() {
+    const isNative = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+    if (document.body.classList.contains('pseudo-fullscreen') && !isNative) {
+      document.body.classList.remove('pseudo-fullscreen');
+      updateFsButton();
+      return;
+    }
+    try {
+      if (!isNative) {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+        if (!req) { enablePseudoFullscreen(); return; }
+        const res = req.call(el);
+        if (res && typeof res.then === 'function') await res;
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        if (exit) await exit.call(document);
+      }
+      updateFsButton();
+    } catch (err) {
+      enablePseudoFullscreen();
+    }
+  }
+
+  btnFs.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFsButton);
+  document.addEventListener('webkitfullscreenchange', updateFsButton);
+
+  document.getElementById('btn-dl').addEventListener('click', () => {
+    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'supervised_ml_physicists.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Downloaded supervised_ml_physicists.html — open it directly in any browser for 100% offline presentation!');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goToSlide(currentSlide - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); goToSlide(0); }
+    else if (e.key === 'End') { e.preventDefault(); goToSlide(totalSlides - 1); }
+    else if (e.key.toLowerCase() === 'g') { gridModal.classList.toggle('open'); }
+    else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
+    else if (e.key === 'Escape') {
+      gridModal.classList.remove('open');
+      if (document.body.classList.contains('pseudo-fullscreen')) {
+        document.body.classList.remove('pseudo-fullscreen');
+        updateFsButton();
+      }
+    }
+  });
+
+  /* =========================================================
+     2. CANVAS, LABELED 2D AXES & 3D AXES HELPERS
+  ========================================================= */
+  const canvases = {};
+  function setupCanvas(id) {
+    const c = document.getElementById(id);
+    if (!c) return null;
+    const ctx = c.getContext('2d');
+    const obj = { c, ctx, w: 0, h: 0 };
+    canvases[id] = obj;
+    return obj;
+  }
+
+  function resizeAllCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    Object.values(canvases).forEach(obj => {
+      const rect = obj.c.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        obj.w = rect.width;
+        obj.h = rect.height;
+        obj.c.width = Math.round(rect.width * dpr);
+        obj.c.height = Math.round(rect.height * dpr);
+        obj.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    });
+  }
+  window.addEventListener('resize', resizeAllCanvases);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  function draw2DAxes(ctx, padL, padR, padT, padB, w, h, xLabel, yLabel) {
+    const x0 = padL, y0 = h - padB, x1 = w - padR, y1 = padT;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const gx = lerp(x0, x1, i / 4);
+      const gy = lerp(y0, y1, i / 4);
+      ctx.beginPath(); ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x1, y0);
+    ctx.moveTo(x0, y0); ctx.lineTo(x0, y1);
+    ctx.stroke();
+    // Tick marks
+    for (let i = 1; i <= 4; i++) {
+      const gx = lerp(x0, x1, i / 4), gy = lerp(y0, y1, i / 4);
+      ctx.beginPath(); ctx.moveTo(gx, y0 - 3); ctx.lineTo(gx, y0 + 3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0 - 3, gy); ctx.lineTo(x0 + 3, gy); ctx.stroke();
+    }
+    // Arrowheads
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.88)';
+    ctx.beginPath(); ctx.moveTo(x1 + 5, y0); ctx.lineTo(x1 - 4, y0 - 4); ctx.lineTo(x1 - 4, y0 + 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x0, y1 - 5); ctx.lineTo(x0 - 4, y1 + 4); ctx.lineTo(x0 + 4, y1 + 4); ctx.closePath(); ctx.fill();
+    // Labels
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(xLabel, (x0 + x1) / 2, h - 7);
+    ctx.save();
+    ctx.translate(13, (y0 + y1) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+  }
+
+  function project3D(x, y, z, yaw, pitch, cx, cy, scale) {
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+    const x1 = x * cosY - y * sinY;
+    const y1 = x * sinY + y * cosY;
+    const z2 = z * cosP - y1 * sinP;
+    const depth = z * sinP + y1 * cosP;
+    const fov = 6.2;
+    const factor = fov / (fov + depth * 0.24);
+    return { px: cx + x1 * scale * factor, py: cy - z2 * scale * factor, depth, scale: factor };
+  }
+
+  function draw3DAxes(ctx, yaw, pitch, cx, cy, scale, xLbl, yLbl, zLbl, len = 1.85) {
+    const origin = project3D(0, 0, 0, yaw, pitch, cx, cy, scale);
+    const axes = [
+      { pt: project3D(len, 0, 0, yaw, pitch, cx, cy, scale), col: '#38bdf8', lbl: xLbl },
+      { pt: project3D(0, len, 0, yaw, pitch, cx, cy, scale), col: '#34d399', lbl: yLbl },
+      { pt: project3D(0, 0, len, yaw, pitch, cx, cy, scale), col: '#fbbf24', lbl: zLbl }
+    ];
+    axes.forEach(a => {
+      ctx.strokeStyle = a.col; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(origin.px, origin.py); ctx.lineTo(a.pt.px, a.pt.py); ctx.stroke();
+      const ang = Math.atan2(a.pt.py - origin.py, a.pt.px - origin.px);
+      ctx.fillStyle = a.col;
+      ctx.beginPath();
+      ctx.moveTo(a.pt.px, a.pt.py);
+      ctx.lineTo(a.pt.px - 9 * Math.cos(ang - 0.4), a.pt.py - 9 * Math.sin(ang - 0.4));
+      ctx.lineTo(a.pt.px - 9 * Math.cos(ang + 0.4), a.pt.py - 9 * Math.sin(ang + 0.4));
+      ctx.closePath(); ctx.fill();
+      ctx.font = '700 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(a.lbl, a.pt.px + Math.cos(ang) * 18, a.pt.py + Math.sin(ang) * 14 + 4);
+    });
+  }
+
+  function attachDragRotation(canvasEl, state) {
+    let drag = false, lx = 0, ly = 0;
+    const s = (x, y) => { drag = true; lx = x; ly = y; };
+    const m = (x, y) => {
+      if (!drag) return;
+      state.yaw += (x - lx) * 0.008;
+      state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch + (y - ly) * 0.008));
+      lx = x; ly = y;
+    };
+    const e = () => { drag = false; };
+    canvasEl.addEventListener('mousedown', ev => s(ev.clientX, ev.clientY));
+    window.addEventListener('mousemove', ev => m(ev.clientX, ev.clientY));
+    window.addEventListener('mouseup', e);
+    canvasEl.addEventListener('touchstart', ev => { if (ev.touches[0]) s(ev.touches[0].clientX, ev.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchmove', ev => { if (drag && ev.touches[0]) m(ev.touches[0].clientX, ev.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchend', e);
+  }
+
+  /* =========================================================
+     SLIDE 1: HERO CONSTELLATION
+  ========================================================= */
+  const s1 = setupCanvas('c-s1');
+  const s1Pts = Array.from({ length: 42 }, (_, i) => ({
+    x: Math.random(), y: Math.random(),
+    vx: (Math.random() - 0.5) * 0.0004, vy: (Math.random() - 0.5) * 0.0004,
+    col: ['#38bdf8', '#fb7185', '#a78bfa', '#34d399'][i % 4]
+  }));
+  function drawS1() {
+    const { ctx, w, h } = s1; ctx.clearRect(0, 0, w, h);
+    s1Pts.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0.03 || p.x > 0.97) p.vx *= -1;
+      if (p.y < 0.03 || p.y > 0.97) p.vy *= -1;
+    });
+    for (let i = 0; i < s1Pts.length; i++) {
+      for (let j = i + 1; j < s1Pts.length; j++) {
+        const d = Math.hypot((s1Pts[i].x - s1Pts[j].x) * w, (s1Pts[i].y - s1Pts[j].y) * h);
+        if (d < 130) {
+          ctx.strokeStyle = s1Pts[i].col; ctx.globalAlpha = (1 - d / 130) * 0.18;
+          ctx.beginPath(); ctx.moveTo(s1Pts[i].x * w, s1Pts[i].y * h); ctx.lineTo(s1Pts[j].x * w, s1Pts[j].y * h); ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 0.8;
+    s1Pts.forEach(p => { ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x * w, p.y * h, 3, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalAlpha = 1;
+  }
+
+  /* =========================================================
+     SLIDE 2: REGRESSION VS CLASSIFICATION
+  ========================================================= */
+  const s2Reg = setupCanvas('c-s2-reg'), s2Clf = setupCanvas('c-s2-clf');
+  const s2RPts = [[0.1,0.18],[0.22,0.32],[0.35,0.40],[0.48,0.56],[0.62,0.62],[0.76,0.78],[0.88,0.88]];
+  const s2CPts = [[0.18,0.72,0],[0.26,0.58,0],[0.34,0.80,0],[0.42,0.66,0],[0.64,0.28,1],[0.74,0.38,1],[0.82,0.22,1],[0.78,0.50,1]];
+  function drawS2(t) {
+    const { ctx: r, w: rw, h: rh } = s2Reg; r.clearRect(0, 0, rw, rh);
+    draw2DAxes(r, 42, 18, 16, 28, rw, rh, 'Feature x', 'Energy / Price y');
+    const prog = Math.min(1, ((t * 0.0005) % 1.35));
+    const toRX = x => 42 + x * (rw - 60), toRY = y => (rh - 28) - y * (rh - 44);
+    r.strokeStyle = '#38bdf8'; r.lineWidth = 2.6;
+    r.beginPath(); r.moveTo(toRX(0.05), toRY(0.12)); r.lineTo(toRX(lerp(0.05, 0.94, prog)), toRY(lerp(0.12, 0.92, prog))); r.stroke();
+    s2RPts.forEach(([x, y]) => { r.fillStyle = '#38bdf8'; r.beginPath(); r.arc(toRX(x), toRY(y), 5, 0, Math.PI * 2); r.fill(); });
+
+    const { ctx: c, w: cw, h: ch } = s2Clf; c.clearRect(0, 0, cw, ch);
+    draw2DAxes(c, 42, 18, 16, 28, cw, ch, 'Feature x₁', 'Feature x₂');
+    const toCX = x => 42 + x * (cw - 60), toCY = y => (ch - 28) - y * (ch - 44);
+    const sw = Math.sin(t * 0.0018) * 10;
+    c.strokeStyle = '#fbbf24'; c.lineWidth = 2.4; c.setLineDash([6, 5]);
+    c.beginPath(); c.moveTo(toCX(0.28) + sw, 18); c.lineTo(toCX(0.75) - sw, ch - 30); c.stroke(); c.setLineDash([]);
+    s2CPts.forEach(([x, y, cl]) => { c.fillStyle = cl === 0 ? '#fb7185' : '#38bdf8'; c.beginPath(); c.arc(toCX(x), toCY(y), 5.5, 0, Math.PI * 2); c.fill(); });
+  }
+
+  /* =========================================================
+     SLIDE 3: LINEAR REGRESSION
+  ========================================================= */
+  const s3 = setupCanvas('c-s3');
+  const s3Data = [[1,3],[2,5],[3,6],[4,9],[5,12]];
+  const s3mEl = document.getElementById('s3-m'), s3cEl = document.getElementById('s3-c');
+  document.getElementById('s3-snap').addEventListener('click', () => { s3mEl.value = 2.2; s3cEl.value = 0.4; });
+  function drawS3() {
+    const m = +s3mEl.value, c = +s3cEl.value;
+    document.getElementById('s3-m-v').textContent = m.toFixed(2);
+    document.getElementById('s3-c-v').textContent = c.toFixed(1);
+    const { ctx, w, h } = s3; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 44, 18, 16, 30, w, h, 'Feature x', 'Target y');
+    const toX = x => 44 + (x / 6) * (w - 62), toY = y => (h - 30) - (y / 14) * (h - 46);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(toX(0), toY(c)); ctx.lineTo(toX(6), toY(m * 6 + c)); ctx.stroke();
+    let sse = 0;
+    s3Data.forEach(([x, y]) => {
+      const py = m * x + c; sse += (y - py) ** 2;
+      ctx.strokeStyle = 'rgba(251,113,133,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(toX(x), toY(y)); ctx.lineTo(toX(x), toY(py)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(toX(x), toY(y), 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+    });
+    document.getElementById('s3-sse').textContent = sse.toFixed(2);
+  }
+
+  /* =========================================================
+     SLIDE 4: MULTIPLE LINEAR REGRESSION 3D
+  ========================================================= */
+  const s4 = setupCanvas('c-s4');
+  const s4St = { target: 1, morph: 1, yaw: 0.65, pitch: 0.36 };
+  attachDragRotation(s4.c, s4St);
+  const s4Pts = Array.from({ length: 22 }, (_, i) => {
+    const x = -1.3 + (i % 5) * 0.65, y = -1.2 + Math.floor(i / 5) * 0.65;
+    const z = 0.45 * x + 0.35 * y + 0.4 + Math.sin(i * 4.3) * 0.28;
+    return { x, y, z };
+  });
+  document.getElementById('s4-toggle').addEventListener('click', () => {
+    s4St.target = s4St.target ? 0 : 1;
+    document.getElementById('s4-badge').textContent = s4St.target ? 'View: 3D Plane' : 'View: 2D Line';
+  });
+  function drawS4() {
+    s4St.morph = lerp(s4St.morph, s4St.target, 0.07);
+    const m = s4St.morph, yaw = m * s4St.yaw, pitch = m * s4St.pitch;
+    const { ctx, w, h } = s4; ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 + 20, sc = Math.min(w, h) * 0.21;
+    draw3DAxes(ctx, yaw, pitch, cx, cy, sc, 'X (Feature x₁)', 'Y (Feature x₂)', 'Z (Target y)', 1.85);
+    if (m > 0.05) {
+      const corners = [[-1.5,-1.5],[1.5,-1.5],[1.5,1.5],[-1.5,1.5]].map(([x,y]) => project3D(x, y * m, 0.45*x + 0.35*y*m + 0.4, yaw, pitch, cx, cy, sc));
+      ctx.fillStyle = `rgba(56,189,248,${0.18 * m})`; ctx.strokeStyle = `rgba(56,189,248,${0.8 * m})`; ctx.lineWidth = 1.8;
+      ctx.beginPath(); corners.forEach((p, i) => i ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      const p1 = project3D(-1.5, 0, 0.45*-1.5+0.4, 0, 0, cx, cy, sc), p2 = project3D(1.5, 0, 0.45*1.5+0.4, 0, 0, cx, cy, sc);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p1.px, p1.py); ctx.lineTo(p2.px, p2.py); ctx.stroke();
+    }
+    s4Pts.forEach(pt => {
+      const pz = 0.45 * pt.x + 0.35 * pt.y * m + 0.4;
+      const p1 = project3D(pt.x, pt.y * m, pt.z, yaw, pitch, cx, cy, sc);
+      const p2 = project3D(pt.x, pt.y * m, pz, yaw, pitch, cx, cy, sc);
+      ctx.strokeStyle = 'rgba(251,113,133,0.75)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(p1.px, p1.py); ctx.lineTo(p2.px, p2.py); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p1.px, p1.py, 4.2 * p1.scale, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  /* =========================================================
+     SLIDE 5: LOGISTIC SIGMOID & CONFIDENCE
+  ========================================================= */
+  const s5 = setupCanvas('c-s5');
+  const s5m = document.getElementById('s5-m'), s5c = document.getElementById('s5-c'), s5x = document.getElementById('s5-x');
+  const s5Pts = [[-3.5,0],[-2.6,0],[-1.8,0],[-0.9,0],[0.7,1],[1.6,1],[2.5,1],[3.4,1]];
+  function drawS5() {
+    const m = +s5m.value, c = +s5c.value, tx = +s5x.value;
+    document.getElementById('s5-mv').textContent = m.toFixed(1);
+    document.getElementById('s5-cv').textContent = c.toFixed(1);
+    document.getElementById('s5-xv').textContent = tx.toFixed(1);
+    const z = m * tx + c, p = 1 / (1 + Math.exp(-z));
+    const conf = Math.abs(p - 0.5) * 200;
+    document.getElementById('s5-readout').textContent = `z=${z.toFixed(2)} | p̂=${p.toFixed(2)} → ${p >= 0.5 ? 'Class 1' : 'Class 0'}`;
+    document.getElementById('s5-conf-txt').textContent = `Confidence: ${conf.toFixed(0)}%`;
+    document.getElementById('s5-conf-bar').style.width = `${conf}%`;
+
+    const { ctx, w, h } = s5; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 46, 18, 18, 30, w, h, 'Feature x', 'Probability p̂ ∈ [0, 1]');
+    const toX = x => 46 + ((x + 4.2) / 8.4) * (w - 64), toY = y => (h - 30) - y * (h - 52);
+    ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(46, toY(0.5)); ctx.lineTo(w - 18, toY(0.5)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fbbf24'; ctx.font = '10px monospace'; ctx.fillText('Threshold 0.5', 52, toY(0.5) - 5);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.8; ctx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const x = -4.2 + (i / 80) * 8.4, py = 1 / (1 + Math.exp(-(m * x + c)));
+      i === 0 ? ctx.moveTo(toX(x), toY(py)) : ctx.lineTo(toX(x), toY(py));
+    }
+    ctx.stroke();
+    s5Pts.forEach(([x, y]) => { ctx.fillStyle = y ? '#38bdf8' : '#fb7185'; ctx.beginPath(); ctx.arc(toX(x), toY(y), 5, 0, Math.PI * 2); ctx.fill(); });
+    ctx.strokeStyle = 'rgba(52,211,153,0.6)'; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(toX(tx), h - 30); ctx.lineTo(toX(tx), toY(p)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#34d399'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(toX(tx), toY(p), 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  /* =========================================================
+     SLIDE 6: BINARY CROSS-ENTROPY (LOG LOSS)
+  ========================================================= */
+  const s6 = setupCanvas('c-s6');
+  let s6Y = 1;
+  const s6pEl = document.getElementById('s6-p');
+  document.getElementById('s6-y1').addEventListener('click', (e) => { s6Y = 1; e.target.classList.add('primary'); document.getElementById('s6-y0').classList.remove('primary'); });
+  document.getElementById('s6-y0').addEventListener('click', (e) => { s6Y = 0; e.target.classList.add('primary'); document.getElementById('s6-y1').classList.remove('primary'); });
+  function drawS6() {
+    const p = +s6pEl.value;
+    document.getElementById('s6-pv').textContent = p.toFixed(2);
+    const bce = s6Y === 1 ? -Math.log(p) : -Math.log(1 - p);
+    const sse = Math.pow(s6Y - p, 2);
+    const gLog = Math.abs(p - s6Y);
+    const gSse = Math.abs((p - s6Y) * p * (1 - p));
+    document.getElementById('s6-bce').textContent = bce.toFixed(2);
+    document.getElementById('s6-glog').textContent = gLog.toFixed(2);
+    document.getElementById('s6-sse').textContent = sse.toFixed(2);
+    document.getElementById('s6-gsse').textContent = gSse.toFixed(3);
+
+    const { ctx, w, h } = s6; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 46, 18, 18, 30, w, h, 'Predicted Probability p̂', 'Loss Penalty');
+    const toX = v => 46 + v * (w - 64), toY = l => (h - 30) - Math.min(4.5, l) / 4.5 * (h - 50);
+    ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.8; ctx.beginPath();
+    for (let i = 1; i <= 99; i++) {
+      const v = i / 100, l = s6Y === 1 ? -Math.log(v) : -Math.log(1 - v);
+      i === 1 ? ctx.moveTo(toX(v), toY(l)) : ctx.lineTo(toX(v), toY(l));
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]); ctx.beginPath();
+    for (let i = 1; i <= 99; i++) {
+      const v = i / 100, l = Math.pow(s6Y - v, 2);
+      i === 1 ? ctx.moveTo(toX(v), toY(l)) : ctx.lineTo(toX(v), toY(l));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(248,250,252,0.4)'; ctx.beginPath(); ctx.moveTo(toX(p), 18); ctx.lineTo(toX(p), h - 30); ctx.stroke();
+    ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(toX(p), toY(bce), 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(toX(p), toY(sse), 6, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'right';
+    ctx.fillStyle = '#fb7185'; ctx.fillText('— Binary Cross-Entropy (Log Loss)', w - 22, 32);
+    ctx.fillStyle = '#fbbf24'; ctx.fillText('--- Squared Error (SSE)', w - 22, 48);
+  }
+
+  /* =========================================================
+     SLIDE 7: DECISION TREE REGRESSOR + WHY <= 2^d LEAVES
+  ========================================================= */
+  const s7Plot = setupCanvas('c-s7-plot'), s7Tree = setupCanvas('c-s7-tree');
+  const s7DepthEl = document.getElementById('s7-depth');
+  const s7Data = Array.from({ length: 28 }, (_, i) => {
+    const x = 0.2 + (i / 27) * 9.6;
+    const y = 5 + 3.2 * Math.sin(x * 0.65) + Math.sin(i * 11.7) * 0.55;
+    return { x, y };
+  });
+
+  function buildRegTree(pts, depth, maxD) {
+    const mean = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    // min_samples_leaf = 2 => need at least 4 points to split into two leaves of >=2
+    if (depth >= maxD || pts.length < 4) {
+      return { isLeaf: true, mean, n: pts.length };
+    }
+    let bestSSE = Infinity, bestIdx = -1, bestT = 0;
+    for (let i = 2; i <= pts.length - 2; i++) {
+      const L = pts.slice(0, i), R = pts.slice(i);
+      const mL = L.reduce((a, p) => a + p.y, 0) / L.length;
+      const mR = R.reduce((a, p) => a + p.y, 0) / R.length;
+      const sse = L.reduce((a, p) => a + (p.y - mL) ** 2, 0) + R.reduce((a, p) => a + (p.y - mR) ** 2, 0);
+      if (sse < bestSSE) { bestSSE = sse; bestIdx = i; bestT = (pts[i - 1].x + pts[i].x) / 2; }
+    }
+    if (bestIdx === -1) return { isLeaf: true, mean, n: pts.length };
+    return {
+      isLeaf: false, t: bestT, mean, n: pts.length,
+      left: buildRegTree(pts.slice(0, bestIdx), depth + 1, maxD),
+      right: buildRegTree(pts.slice(bestIdx), depth + 1, maxD)
+    };
+  }
+  function predictReg(node, x) { return node.isLeaf ? node.mean : (x <= node.t ? predictReg(node.left, x) : predictReg(node.right, x)); }
+  function collectCuts(node, cuts = []) { if (!node.isLeaf) { cuts.push(node.t); collectCuts(node.left, cuts); collectCuts(node.right, cuts); } return cuts; }
+  function countLeaves(node) { return node.isLeaf ? 1 : countLeaves(node.left) + countLeaves(node.right); }
+
+  function drawS7() {
+    const maxD = +s7DepthEl.value;
+    document.getElementById('s7-dv').textContent = `Depth ${maxD}`;
+    const tree = buildRegTree(s7Data, 0, maxD);
+    const leaves = countLeaves(tree), maxPossible = Math.pow(2, maxD);
+    const mse = s7Data.reduce((a, p) => a + (p.y - predictReg(tree, p.x)) ** 2, 0) / s7Data.length;
+    document.getElementById('s7-counter').textContent = `Depth: ${maxD} | Active Leaves: ${leaves} (Max possible 2^${maxD} = ${maxPossible})`;
+    document.getElementById('s7-mse').textContent = `Training MSE: ${mse.toFixed(2)}`;
+
+    const { ctx, w, h } = s7Plot; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 42, 16, 16, 30, w, h, 'Feature x', 'Target y');
+    const toX = x => 42 + (x / 10) * (w - 58), toY = y => (h - 30) - (y / 10) * (h - 46);
+    // True sinusoidal curve
+    ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const x = (i / 100) * 10, y = 5 + 3.2 * Math.sin(x * 0.65);
+      i === 0 ? ctx.moveTo(toX(x), toY(y)) : ctx.lineTo(toX(x), toY(y));
+    }
+    ctx.stroke();
+    // Vertical split lines
+    collectCuts(tree).forEach(t => {
+      ctx.strokeStyle = 'rgba(251,191,36,0.35)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(toX(t), 16); ctx.lineTo(toX(t), h - 30); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    s7Data.forEach(p => { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), 3.6, 0, Math.PI * 2); ctx.fill(); });
+    // Orange staircase
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8; ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const x = (i / 120) * 10, py = predictReg(tree, x);
+      i === 0 ? ctx.moveTo(toX(x), toY(py)) : ctx.lineTo(toX(x), toY(py));
+    }
+    ctx.stroke();
+
+    // Binary Tree Diagram
+    const { ctx: tc, w: tw, h: th } = s7Tree; tc.clearRect(0, 0, tw, th);
+    const levelH = (th - 42) / Math.max(1, maxD);
+    function drawNode(node, x, y, span, d) {
+      if (!node.isLeaf) {
+        const lx = x - span / 2, rx = x + span / 2, ny = y + levelH;
+        tc.strokeStyle = 'rgba(56,189,248,0.7)'; tc.lineWidth = 1.6;
+        tc.beginPath(); tc.moveTo(x, y + 11); tc.lineTo(lx, ny - 11); tc.stroke();
+        tc.strokeStyle = 'rgba(251,191,36,0.7)';
+        tc.beginPath(); tc.moveTo(x, y + 11); tc.lineTo(rx, ny - 11); tc.stroke();
+        drawNode(node.left, lx, ny, span / 2, d + 1);
+        drawNode(node.right, rx, ny, span / 2, d + 1);
+        const bw = d === 0 ? 74 : 54;
+        tc.fillStyle = d === 0 ? '#0c4a6e' : '#1e293b';
+        tc.strokeStyle = d === 0 ? '#38bdf8' : '#fbbf24'; tc.lineWidth = 1.5;
+        tc.beginPath(); tc.roundRect(x - bw / 2, y - 11, bw, 22, 6); tc.fill(); tc.stroke();
+        tc.fillStyle = '#fff'; tc.font = 'bold 9px monospace'; tc.textAlign = 'center';
+        tc.fillText(d === 0 ? `Root x≤${node.t.toFixed(1)}` : `x≤${node.t.toFixed(1)}`, x, y + 3);
+      } else {
+        const lw = maxD >= 4 ? 32 : 50;
+        tc.fillStyle = 'rgba(16,185,129,0.22)'; tc.strokeStyle = '#34d399'; tc.lineWidth = 1.4;
+        tc.beginPath(); tc.roundRect(x - lw / 2, y - 11, lw, 22, 5); tc.fill(); tc.stroke();
+        tc.fillStyle = '#34d399'; tc.font = 'bold 8.5px monospace'; tc.textAlign = 'center';
+        tc.fillText(maxD >= 4 ? node.mean.toFixed(1) : `ȳ=${node.mean.toFixed(1)}`, x, y + 3);
+      }
+    }
+    drawNode(tree, tw / 2, 20, tw * 0.48, 0);
+  }
+
+  /* =========================================================
+     SLIDE 8: DECISION TREE 3D PLATEAUS
+  ========================================================= */
+  const s8 = setupCanvas('c-s8');
+  const s8St = { target: 1, morph: 1, yaw: 0.65, pitch: 0.46 };
+  attachDragRotation(s8.c, s8St);
+  const s8Blocks = [
+    { x0:-1.4, x1:0, y0:-1.4, y1:0, h:0.42, col:'#38bdf8' },
+    { x0:0, x1:1.4, y0:-1.4, y1:0, h:1.45, col:'#34d399' },
+    { x0:-1.4, x1:0, y0:0, y1:1.4, h:1.05, col:'#a78bfa' },
+    { x0:0, x1:1.4, y0:0, y1:1.4, h:0.58, col:'#fb7185' }
+  ];
+  document.getElementById('s8-toggle').addEventListener('click', () => {
+    s8St.target = s8St.target ? 0 : 1;
+    document.getElementById('s8-badge').textContent = s8St.target ? 'View: 3D Plateaus' : 'View: 2D Partitions';
+  });
+  function drawS8() {
+    s8St.morph = lerp(s8St.morph, s8St.target, 0.07);
+    const m = s8St.morph, yaw = lerp(0, s8St.yaw, m), pitch = lerp(Math.PI / 2 - 0.02, s8St.pitch, m);
+    const { ctx, w, h } = s8; ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 + 26 * m, sc = Math.min(w, h) * 0.21;
+    draw3DAxes(ctx, yaw, pitch, cx, cy, sc, 'X (Feature x₁)', 'Y (Feature x₂)', 'Z (Predicted ȳ)', 1.85);
+    s8Blocks.forEach(b => {
+      const topZ = b.h * m;
+      const base = [[b.x0,b.y0,0],[b.x1,b.y0,0],[b.x1,b.y1,0],[b.x0,b.y1,0]].map(([x,y,z]) => project3D(x,y,z,yaw,pitch,cx,cy,sc));
+      const top = [[b.x0,b.y0,topZ],[b.x1,b.y0,topZ],[b.x1,b.y1,topZ],[b.x0,b.y1,topZ]].map(([x,y,z]) => project3D(x,y,z,yaw,pitch,cx,cy,sc));
+      if (m > 0.05) {
+        ctx.fillStyle = b.col + '33'; ctx.strokeStyle = b.col + 'aa'; ctx.lineWidth = 1.2;
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4;
+          ctx.beginPath(); ctx.moveTo(base[i].px, base[i].py); ctx.lineTo(base[j].px, base[j].py);
+          ctx.lineTo(top[j].px, top[j].py); ctx.lineTo(top[i].px, top[i].py); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = b.col + '77'; ctx.strokeStyle = b.col; ctx.lineWidth = 1.8;
+      ctx.beginPath(); top.forEach((p, i) => i ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+  }
+
+  /* =========================================================
+     SLIDE 9: ENTROPY & GINI (PHYSICS INTUITION)
+  ========================================================= */
+  const s9 = setupCanvas('c-s9');
+  const s9RedEl = document.getElementById('s9-red');
+  function drawS9() {
+    const red = +s9RedEl.value, cyan = 10 - red, p = red / 10;
+    const ent = (p > 0 ? -p * Math.log2(p) : 0) + (1 - p > 0 ? -(1 - p) * Math.log2(1 - p) : 0);
+    const gini = 1 - (p * p + (1 - p) * (1 - p));
+    document.getElementById('s9-rv').textContent = `${red} / 10`;
+    document.getElementById('s9-mix').textContent = `${red} Red / ${cyan} Cyan`;
+    document.getElementById('s9-ent').textContent = ent.toFixed(3);
+    document.getElementById('s9-gini').textContent = gini.toFixed(3);
+    document.getElementById('s9-balls').innerHTML = Array.from({ length: 10 }, (_, i) =>
+      `<span style="width:16px;height:16px;border-radius:50%;background:${i < red ? '#fb7185' : '#38bdf8'};display:inline-block;"></span>`
+    ).join('');
+
+    const { ctx, w, h } = s9; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 46, 18, 18, 30, w, h, 'Fraction of Class 1 (p ∈ [0, 1])', 'Impurity Value');
+    const toX = v => 46 + v * (w - 64), toY = v => (h - 30) - v * (h - 52);
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.8; ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const v = i / 100, e = (v > 0 ? -v * Math.log2(v) : 0) + (1 - v > 0 ? -(1 - v) * Math.log2(1 - v) : 0);
+      i === 0 ? ctx.moveTo(toX(v), toY(e)) : ctx.lineTo(toX(v), toY(e));
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.6; ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const v = i / 100, g = 1 - (v * v + (1 - v) * (1 - v));
+      i === 0 ? ctx.moveTo(toX(v), toY(g)) : ctx.lineTo(toX(v), toY(g));
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(248,250,252,0.35)'; ctx.beginPath(); ctx.moveTo(toX(p), 18); ctx.lineTo(toX(p), h - 30); ctx.stroke();
+    ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(toX(p), toY(ent), 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(toX(p), toY(gini), 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'right';
+    ctx.fillStyle = '#a78bfa'; ctx.fillText('— Entropy H(p) (max 1.0)', w - 22, 32);
+    ctx.fillStyle = '#fbbf24'; ctx.fillText('— Gini G(p) (max 0.5)', w - 22, 48);
+  }
+
+  /* =========================================================
+     SLIDE 10: 2D BOX DIAGRAM + EXACT LIVE ENTROPY CALCULATION
+  ========================================================= */
+  const s10Box = setupCanvas('c-s10-box');
+  let s10Step = 0;
+  // 16 exact points: 8 Cyan (c=1), 8 Rose (c=0) on [0,10] x [0,10]
+  // x1 <= 5.0: 6 Rose, 1 Cyan (7 pts) | x1 > 5.0: 2 Rose, 7 Cyan (9 pts)
+  // Cut 2 on x1 > 5.0 at x2 <= 4.0: Bottom-Right (2 Rose, 0 Cyan), Top-Right (0 Rose, 7 Cyan)
+  // Cut 3 on x1 <= 5.0 at x2 <= 7.0: Bottom-Left (6 Rose, 0 Cyan), Top-Left (0 Rose, 1 Cyan)
+  const s10Pts = [
+    [1.2, 2.0, 0], [2.1, 3.2, 0], [3.0, 1.8, 0], [3.8, 4.5, 0], [1.8, 5.5, 0], [4.1, 6.0, 0], [2.5, 8.2, 1],
+    [6.2, 2.2, 0], [8.1, 2.8, 0],
+    [6.0, 6.2, 1], [7.2, 7.8, 1], [8.5, 6.5, 1], [9.0, 8.5, 1], [6.8, 5.0, 1], [8.2, 5.2, 1], [7.5, 9.0, 1]
+  ];
+  function calcH(pts) {
+    if (!pts.length) return { n: 0, c1: 0, c0: 0, H: 0 };
+    const c1 = pts.filter(p => p[2] === 1).length, c0 = pts.length - c1;
+    const p1 = c1 / pts.length, p0 = c0 / pts.length;
+    const H = (p1 > 0 ? -p1 * Math.log2(p1) : 0) + (p0 > 0 ? -p0 * Math.log2(p0) : 0);
+    return { n: pts.length, c1, c0, p1, p0, H };
+  }
+  function renderS10Calc() {
+    const panel = document.getElementById('s10-calc-panel');
+    if (s10Step === 0) {
+      const r = calcH(s10Pts);
+      panel.innerHTML = `
+        <div class="badge">ROOT NODE (NO CUTS YET)</div>
+        <div><strong>Total Points:</strong> N = ${r.n} (${r.c1} Signal Cyan, ${r.c0} Background Rose)</div>
+        <div>p₁ = ${r.c1}/${r.n} = 0.500 &nbsp;|&nbsp; p₀ = ${r.c0}/${r.n} = 0.500</div>
+        <div class="math-box violet">H<sub>parent</sub> = −(0.5 log₂ 0.5 + 0.5 log₂ 0.5) = <strong>${r.H.toFixed(3)} bits</strong></div>
+        <div style="color:var(--text-muted);">Click <strong>Step 1: Cut 1</strong> to watch the tree split the 16 points and compute Information Gain!</div>
+      `;
+    } else if (s10Step === 1) {
+      const parent = calcH(s10Pts);
+      const L = calcH(s10Pts.filter(p => p[0] <= 5.0));
+      const R = calcH(s10Pts.filter(p => p[0] > 5.0));
+      const Hafter = (L.n / parent.n) * L.H + (R.n / parent.n) * R.H;
+      const IG = parent.H - Hafter;
+      panel.innerHTML = `
+        <div class="badge amber">STEP 1 — SPLIT RULE: x₁ ≤ 5.0</div>
+        <div><strong>Parent:</strong> N=${parent.n} (${parent.c1}C, ${parent.c0}R) → H<sub>parent</sub> = ${parent.H.toFixed(3)}</div>
+        <div><strong>Left Child (x₁ ≤ 5):</strong> N<sub>L</sub>=${L.n} (${L.c1}C, ${L.c0}R) → H<sub>L</sub> = <strong>${L.H.toFixed(3)}</strong></div>
+        <div><strong>Right Child (x₁ &gt; 5):</strong> N<sub>R</sub>=${R.n} (${R.c1}C, ${R.c0}R) → H<sub>R</sub> = <strong>${R.H.toFixed(3)}</strong></div>
+        <div class="math-box">H<sub>after</sub> = (${L.n}/${parent.n})(${L.H.toFixed(3)}) + (${R.n}/${parent.n})(${R.H.toFixed(3)}) = <strong>${Hafter.toFixed(3)}</strong></div>
+        <div class="math-box emerald">Information Gain = ${parent.H.toFixed(3)} − ${Hafter.toFixed(3)} = <strong>+${IG.toFixed(3)} bits!</strong></div>
+      `;
+    } else if (s10Step === 2) {
+      const rightPts = s10Pts.filter(p => p[0] > 5.0);
+      const parent = calcH(rightPts);
+      const B = calcH(rightPts.filter(p => p[1] <= 4.0));
+      const T = calcH(rightPts.filter(p => p[1] > 4.0));
+      const Hafter = (B.n / parent.n) * B.H + (T.n / parent.n) * T.H;
+      const IG = parent.H - Hafter;
+      panel.innerHTML = `
+        <div class="badge emerald">STEP 2 — SPLIT RIGHT BOX: x₂ ≤ 4.0</div>
+        <div><strong>Parent (x₁ &gt; 5):</strong> N=${parent.n} (${parent.c1}C, ${parent.c0}R) → H<sub>parent</sub> = ${parent.H.toFixed(3)}</div>
+        <div><strong>Bottom-Right (x₂ ≤ 4):</strong> N=${B.n} (${B.c1}C, ${B.c0}R) → H<sub>B</sub> = <strong>0.000 (Pure!)</strong></div>
+        <div><strong>Top-Right (x₂ &gt; 4):</strong> N=${T.n} (${T.c1}C, ${T.c0}R) → H<sub>T</sub> = <strong>0.000 (Pure!)</strong></div>
+        <div class="math-box">H<sub>after</sub> = (${B.n}/${parent.n})(0) + (${T.n}/${parent.n})(0) = <strong>${Hafter.toFixed(3)}</strong></div>
+        <div class="math-box emerald">Information Gain = ${parent.H.toFixed(3)} − 0.000 = <strong>+${IG.toFixed(3)} bits!</strong></div>
+      `;
+    } else {
+      const leftPts = s10Pts.filter(p => p[0] <= 5.0);
+      const parent = calcH(leftPts);
+      const B = calcH(leftPts.filter(p => p[1] <= 7.0));
+      const T = calcH(leftPts.filter(p => p[1] > 7.0));
+      const IG = parent.H;
+      panel.innerHTML = `
+        <div class="badge emerald">STEP 3 — SPLIT LEFT BOX: x₂ ≤ 7.0</div>
+        <div><strong>Parent (x₁ ≤ 5):</strong> N=${parent.n} (${parent.c1}C, ${parent.c0}R) → H<sub>parent</sub> = ${parent.H.toFixed(3)}</div>
+        <div><strong>Bottom-Left (x₂ ≤ 7):</strong> N=${B.n} (${B.c1}C, ${B.c0}R) → H = <strong>0.000 (Pure!)</strong></div>
+        <div><strong>Top-Left (x₂ &gt; 7):</strong> N=${T.n} (${T.c1}C, ${T.c0}R) → H = <strong>0.000 (Pure!)</strong></div>
+        <div class="math-box emerald">All 4 Leaf Boxes are 100% Pure (H = 0.000)!<br>Information Gain = <strong>+${IG.toFixed(3)} bits!</strong></div>
+      `;
+    }
+  }
+  document.querySelectorAll('[data-s10]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      s10Step = +btn.dataset.s10;
+      document.querySelectorAll('[data-s10]').forEach(b => b.classList.remove('primary'));
+      btn.classList.add('primary');
+      renderS10Calc();
+    });
+  });
+  renderS10Calc();
+
+  function drawS10() {
+    const { ctx, w, h } = s10Box; ctx.clearRect(0, 0, w, h);
+    const x0 = 46, y0 = h - 32, uw = w - 64, uh = h - 50;
+    const toX = x => x0 + (x / 10) * uw, toY = y => y0 - (y / 10) * uh;
+    if (s10Step >= 1) {
+      ctx.fillStyle = 'rgba(251,113,133,0.13)'; ctx.fillRect(x0, 18, uw * 0.5, uh);
+      ctx.fillStyle = 'rgba(56,189,248,0.13)'; ctx.fillRect(x0 + uw * 0.5, 18, uw * 0.5, uh);
+    }
+    if (s10Step >= 2) {
+      ctx.fillStyle = 'rgba(251,113,133,0.20)'; ctx.fillRect(x0 + uw * 0.5, toY(4.0), uw * 0.5, y0 - toY(4.0));
+      ctx.fillStyle = 'rgba(56,189,248,0.20)'; ctx.fillRect(x0 + uw * 0.5, 18, uw * 0.5, toY(4.0) - 18);
+    }
+    if (s10Step >= 3) {
+      ctx.fillStyle = 'rgba(56,189,248,0.22)'; ctx.fillRect(x0, 18, uw * 0.5, toY(7.0) - 18);
+    }
+    draw2DAxes(ctx, 46, 18, 18, 32, w, h, 'Feature x₁ (0 to 10)', 'Feature x₂ (0 to 10)');
+    if (s10Step >= 1) {
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(toX(5), 18); ctx.lineTo(toX(5), y0); ctx.stroke();
+    }
+    if (s10Step >= 2) {
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(toX(5), toY(4)); ctx.lineTo(toX(10), toY(4)); ctx.stroke();
+    }
+    if (s10Step >= 3) {
+      ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(toX(0), toY(7)); ctx.lineTo(toX(5), toY(7)); ctx.stroke();
+    }
+    s10Pts.forEach(([px, py, c]) => {
+      ctx.fillStyle = c ? '#38bdf8' : '#fb7185';
+      ctx.beginPath(); ctx.arc(toX(px), toY(py), 5.5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  /* =========================================================
+     SLIDE 11: KNN NORMALIZATION + LIVE PRINTED POINT EXAMPLE
+  ========================================================= */
+  const s11 = setupCanvas('c-s11');
+  let s11Mode = 'raw';
+  // Sample points: Age (yrs), Income ($k) -> raw Income in dollars ($30,000) dominates Age (25)!
+  // Let's use Age [yrs] and Income [$]: A=(25, 30000), B=(55, 31000), Q=(26, 34000)
+  // Mean Age = 35.33, SD Age = 13.91 | Mean Inc = 31667, SD Inc = 1699.7
+  const s11Raw = { A: [25, 30000], B: [55, 31000], Q: [26, 34000] };
+  function getS11Coords(mode) {
+    if (mode === 'raw') return s11Raw;
+    const ages = [25, 55, 26], incs = [30000, 31000, 34000];
+    if (mode === 'zscore') {
+      const mA = 35.33, sA = 13.91, mI = 31667, sI = 1700;
+      return {
+        A: [(25 - mA) / sA, (30000 - mI) / sI],
+        B: [(55 - mA) / sA, (31000 - mI) / sI],
+        Q: [(26 - mA) / sA, (34000 - mI) / sI]
+      };
+    }
+    return {
+      A: [(25 - 25) / 30, (30000 - 30000) / 4000],
+      B: [(55 - 25) / 30, (31000 - 30000) / 4000],
+      Q: [(26 - 25) / 30, (34000 - 30000) / 4000]
+    };
+  }
+  function updateS11Box() {
+    const c = getS11Coords(s11Mode);
+    const dA = Math.hypot(c.Q[0] - c.A[0], c.Q[1] - c.A[1]);
+    const dB = Math.hypot(c.Q[0] - c.B[0], c.Q[1] - c.B[1]);
+    const aWins = dA < dB;
+    const fmt = (p) => s11Mode === 'raw' ? `(${p[0]} yrs, $${p[1].toLocaleString()})` : `(${p[0].toFixed(2)}, ${p[1].toFixed(2)})`;
+    document.getElementById('s11-live-box').innerHTML = `
+      <div class="badge ${aWins ? 'emerald' : 'rose'}" style="margin-bottom:5px;">LIVE NUMERICAL PROOF (${s11Mode.toUpperCase()})</div>
+      <div style="font-family:var(--font-mono);font-size:0.74rem;line-height:1.48;color:#e2e8f0;">
+        <div><strong style="color:#38bdf8;">Point A (Class 0):</strong> ${fmt(c.A)}</div>
+        <div><strong style="color:#fb7185;">Point B (Class 1):</strong> ${fmt(c.B)}</div>
+        <div><strong style="color:#fbbf24;">Test Point Q:</strong> &nbsp;&nbsp;&nbsp;&nbsp;${fmt(c.Q)}</div>
+        <div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.2);">
+          d(Q, A) = <strong style="color:#38bdf8;">${s11Mode === 'raw' ? dA.toFixed(1) : dA.toFixed(2)}</strong> &nbsp;|&nbsp;
+          d(Q, B) = <strong style="color:#fb7185;">${s11Mode === 'raw' ? dB.toFixed(1) : dB.toFixed(2)}</strong>
+        </div>
+        <div style="margin-top:4px;color:${aWins ? 'var(--emerald)' : 'var(--rose)'};font-weight:700;">
+          ${aWins ? '✓ Point A wins! (Same age 25 vs 26 rightfully dominates!)' : '✗ Point B falsely wins! ($3,000 gap drowns out 30-year age gap!)'}
+        </div>
+      </div>
+    `;
+  }
+  document.querySelectorAll('[data-s11]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      s11Mode = btn.dataset.s11;
+      document.querySelectorAll('[data-s11]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateS11Box();
+    });
+  });
+  updateS11Box();
+
+  function drawS11() {
+    const { ctx, w, h } = s11; ctx.clearRect(0, 0, w, h);
+    const xLbl = s11Mode === 'raw' ? 'Age (yrs)' : s11Mode === 'zscore' ? 'Z-Score Age (σ)' : 'Min-Max Age [0,1]';
+    const yLbl = s11Mode === 'raw' ? 'Income ($)' : s11Mode === 'zscore' ? 'Z-Score Income (σ)' : 'Min-Max Income [0,1]';
+    draw2DAxes(ctx, 50, 20, 18, 32, w, h, xLbl, yLbl);
+    const x0 = 50, y0 = h - 32, uw = w - 70, uh = h - 50;
+    // Map visually to show how raw squashes Age while scaled balances both
+    let pA, pB, pQ;
+    if (s11Mode === 'raw') {
+      pA = [x0 + uw * 0.45, y0 - uh * 0.15];
+      pB = [x0 + uw * 0.55, y0 - uh * 0.35];
+      pQ = [x0 + uw * 0.46, y0 - uh * 0.85];
+    } else {
+      pA = [x0 + uw * 0.18, y0 - uh * 0.18];
+      pB = [x0 + uw * 0.85, y0 - uh * 0.38];
+      pQ = [x0 + uw * 0.22, y0 - uh * 0.82];
+    }
+    const drawPt = (p, col, lbl) => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(lbl, p[0] + 10, p[1] + 4);
+    };
+    ctx.strokeStyle = 'rgba(56,189,248,0.7)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(pQ[0], pQ[1]); ctx.lineTo(pA[0], pA[1]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(251,113,133,0.7)';
+    ctx.beginPath(); ctx.moveTo(pQ[0], pQ[1]); ctx.lineTo(pB[0], pB[1]); ctx.stroke(); ctx.setLineDash([]);
+    drawPt(pA, '#38bdf8', 'A (Class 0)');
+    drawPt(pB, '#fb7185', 'B (Class 1)');
+    drawPt(pQ, '#fbbf24', 'Q (Test)');
+  }
+
+  /* =========================================================
+     SLIDE 12: CHOOSING K & EVEN-K TIES (FIXED POINTER/TOUCH!)
+  ========================================================= */
+  const s12 = setupCanvas('c-s12');
+  const s12kEl = document.getElementById('s12-k');
+  let s12Weighted = true;
+  // Data in [-5, +5] x [-5, +5]
+  const s12Pts = [
+    [-1.4, 0.8, 0], [-0.9, -1.1, 0], [-3.2, 2.2, 0], [-2.8, -2.5, 0], [-3.8, 0.2, 0],
+    [1.6, 0.9, 1], [1.2, -1.2, 1], [3.3, 2.4, 1], [2.9, -2.6, 1], [3.7, -0.3, 1]
+  ];
+  let s12Q = { x: 0.0, y: 0.0 }, s12Drag = false;
+  const s12Pad = { L: 46, R: 18, T: 18, B: 32 };
+
+  function updateS12FromPointer(e) {
+    const rect = s12.c.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const plotW = rect.width - s12Pad.L - s12Pad.R;
+    const plotH = rect.height - s12Pad.T - s12Pad.B;
+    // Exact inverse mapping: +Y is UP toward top of canvas!
+    const x = -5 + ((px - s12Pad.L) / plotW) * 10;
+    const y = 5 - ((py - s12Pad.T) / plotH) * 10;
+    s12Q.x = Math.max(-4.8, Math.min(4.8, x));
+    s12Q.y = Math.max(-4.8, Math.min(4.8, y));
+  }
+  s12.c.addEventListener('pointerdown', (e) => {
+    s12Drag = true;
+    s12.c.setPointerCapture(e.pointerId);
+    updateS12FromPointer(e);
+  });
+  s12.c.addEventListener('pointermove', (e) => { if (s12Drag) updateS12FromPointer(e); });
+  s12.c.addEventListener('pointerup', () => { s12Drag = false; });
+  s12.c.addEventListener('pointercancel', () => { s12Drag = false; });
+
+  document.getElementById('s12-preset').addEventListener('click', () => { s12kEl.value = 4; s12Q = { x: 0.0, y: 0.0 }; });
+  document.getElementById('s12-wbtn').addEventListener('click', (e) => {
+    s12Weighted = !s12Weighted;
+    e.target.classList.toggle('active', s12Weighted);
+    e.target.textContent = s12Weighted ? '✓ Distance Weighting: ON' : '✗ Distance Weighting: OFF';
+  });
+
+  function drawS12() {
+    const K = +s12kEl.value;
+    document.getElementById('s12-kv').textContent = `K = ${K}`;
+    document.getElementById('s12-coords').textContent = `(${s12Q.x >= 0 ? '+' : ''}${s12Q.x.toFixed(1)}, ${s12Q.y >= 0 ? '+' : ''}${s12Q.y.toFixed(1)})`;
+
+    const { ctx, w, h } = s12; ctx.clearRect(0, 0, w, h);
+    const plotW = w - s12Pad.L - s12Pad.R, plotH = h - s12Pad.T - s12Pad.B;
+    const xToPx = x => s12Pad.L + ((x + 5) / 10) * plotW;
+    const yToPx = y => s12Pad.T + ((5 - y) / 10) * plotH;
+
+    draw2DAxes(ctx, s12Pad.L, s12Pad.R, s12Pad.T, s12Pad.B, w, h, 'Feature x₁ (-5 to +5)', 'Feature x₂ (-5 to +5)');
+    // Explicit Origin Gridlines x=0, y=0
+    ctx.strokeStyle = 'rgba(248,250,252,0.22)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(xToPx(0), s12Pad.T); ctx.lineTo(xToPx(0), h - s12Pad.B);
+    ctx.moveTo(s12Pad.L, yToPx(0)); ctx.lineTo(w - s12Pad.R, yToPx(0));
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(148,163,184,0.8)'; ctx.font = '10px monospace';
+    ctx.fillText('+Y', xToPx(0) + 6, s12Pad.T + 12);
+    ctx.fillText('-Y', xToPx(0) + 6, h - s12Pad.B - 6);
+
+    const qx = xToPx(s12Q.x), qy = yToPx(s12Q.y);
+    const ranked = s12Pts.map(([px, py, c]) => ({
+      px, py, sx: xToPx(px), sy: yToPx(py), c,
+      d: Math.hypot(px - s12Q.x, py - s12Q.y)
+    })).sort((a, b) => a.d - b.d);
+    const near = ranked.slice(0, K);
+    const radPx = Math.hypot(near[near.length - 1].sx - qx, near[near.length - 1].sy - qy);
+
+    ctx.strokeStyle = 'rgba(251,191,36,0.75)'; ctx.fillStyle = 'rgba(251,191,36,0.08)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(qx, qy, radPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    near.forEach(p => {
+      ctx.strokeStyle = p.c === 0 ? 'rgba(56,189,248,0.8)' : 'rgba(251,113,133,0.8)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(p.sx, p.sy); ctx.stroke(); ctx.setLineDash([]);
+    });
+    ranked.forEach((p, i) => {
+      ctx.fillStyle = p.c === 0 ? '#38bdf8' : '#fb7185';
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, i < K ? 6.5 : 4.5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(qx, qy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    const c0 = near.filter(p => p.c === 0), c1 = near.filter(p => p.c === 1);
+    document.getElementById('s12-tally').textContent = `${c0.length} Cyan vs ${c1.length} Rose`;
+    const tb = document.getElementById('s12-tiebox');
+    if (c0.length === c1.length) {
+      const w0 = c0.reduce((a, p) => a + 1 / Math.max(0.05, p.d), 0);
+      const w1 = c1.reduce((a, p) => a + 1 / Math.max(0.05, p.d), 0);
+      if (s12Weighted) {
+        tb.innerHTML = `<strong style="color:var(--amber);">⚖ TIE (${c0.length} vs ${c1.length})!</strong> Broken by 1/d weights:<br>Cyan=${w0.toFixed(2)} vs Rose=${w1.toFixed(2)} → <strong style="color:${w0 >= w1 ? 'var(--cyan)' : 'var(--rose)'};">${w0 >= w1 ? 'Cyan' : 'Rose'} wins!</strong>`;
+      } else {
+        tb.innerHTML = `<strong style="color:var(--rose);">⚖ UNRESOLVED TIE (${c0.length} vs ${c1.length})!</strong> Turn on Distance Weighting or pick an odd K.`;
+      }
+    } else {
+      const cyanWins = c0.length > c1.length;
+      tb.innerHTML = `Clear majority vote → <strong style="color:${cyanWins ? 'var(--cyan)' : 'var(--rose)'};">${cyanWins ? 'Class 0 (Cyan)' : 'Class 1 (Rose)'}</strong> wins (${Math.max(c0.length, c1.length)} of ${K}).`;
+    }
+  }
+
+  /* =========================================================
+     SLIDE 13: OPTIMAL K (TRAINING VS VALIDATION ERROR)
+  ========================================================= */
+  const s13Err = setupCanvas('c-s13-err'), s13Map = setupCanvas('c-s13-map');
+  const s13Ks = [1, 3, 5, 9, 15, 25];
+  const s13Train = [0, 7, 10, 14, 19, 27], s13Val = [24, 15, 11, 13, 21, 31];
+  const s13kEl = document.getElementById('s13-k');
+  const s13Pts = Array.from({ length: 26 }, (_, i) => {
+    const c = i < 13 ? 0 : 1;
+    const x = (c === 0 ? 0.3 : 0.7) + Math.sin(i * 5.2) * 0.24;
+    const y = (c === 0 ? 0.35 : 0.65) + Math.cos(i * 3.7) * 0.25;
+    return { x: Math.max(0.08, Math.min(0.92, x)), y: Math.max(0.08, Math.min(0.92, y)), c };
+  });
+  function drawS13() {
+    const idx = +s13kEl.value, K = s13Ks[idx];
+    document.getElementById('s13-kv').textContent = `K = ${K}`;
+    const zEl = document.getElementById('s13-zone');
+    zEl.textContent = K <= 1 ? 'Overfitting (Memorized)' : K >= 15 ? 'Underfitting (Too Smooth)' : 'Optimal Sweet Spot ✓';
+    zEl.className = K <= 1 ? 'badge rose' : K >= 15 ? 'badge amber' : 'badge emerald';
+    document.getElementById('s13-stat').textContent = `Train Error: ${s13Train[idx]}% | Validation Error: ${s13Val[idx]}%`;
+
+    const { ctx: ec, w: ew, h: eh } = s13Err; ec.clearRect(0, 0, ew, eh);
+    draw2DAxes(ec, 46, 18, 20, 30, ew, eh, 'Number of Neighbors K (1 to 25)', 'Error Rate %');
+    const ex = i => 46 + (i / 5) * (ew - 64), ey = v => (eh - 30) - (v / 35) * (eh - 52);
+    const plotL = (arr, col) => {
+      ec.strokeStyle = col; ec.lineWidth = 2.6; ec.beginPath();
+      arr.forEach((v, i) => i === 0 ? ec.moveTo(ex(i), ey(v)) : ec.lineTo(ex(i), ey(v)));
+      ec.stroke();
+    };
+    plotL(s13Train, '#38bdf8'); plotL(s13Val, '#fb7185');
+    ec.strokeStyle = '#fbbf24'; ec.setLineDash([4, 4]); ec.lineWidth = 1.8;
+    ec.beginPath(); ec.moveTo(ex(idx), 20); ec.lineTo(ex(idx), eh - 30); ec.stroke(); ec.setLineDash([]);
+    ec.font = 'bold 10px monospace'; ec.textAlign = 'right';
+    ec.fillStyle = '#fb7185'; ec.fillText('— Validation Error (Unseen)', ew - 20, 32);
+    ec.fillStyle = '#38bdf8'; ec.fillText('— Training Error (Seen)', ew - 20, 46);
+
+    const { ctx, w, h } = s13Map; ctx.clearRect(0, 0, w, h);
+    const x0 = 40, y0 = h - 28, uw = w - 54, uh = h - 42, step = 14;
+    for (let gx = x0; gx < x0 + uw; gx += step) {
+      for (let gy = 14; gy < y0; gy += step) {
+        const nx = (gx - x0) / uw, ny = (y0 - gy) / uh;
+        const near = s13Pts.map(p => ({ d: Math.hypot(p.x - nx, p.y - ny), c: p.c })).sort((a, b) => a.d - b.d).slice(0, Math.min(K, s13Pts.length));
+        const c0 = near.filter(p => p.c === 0).length;
+        ctx.fillStyle = c0 >= near.length / 2 ? 'rgba(56,189,248,0.18)' : 'rgba(251,113,133,0.18)';
+        ctx.fillRect(gx, gy, step, step);
+      }
+    }
+    draw2DAxes(ctx, 40, 14, 14, 28, w, h, 'x₁', 'x₂');
+    s13Pts.forEach(p => { ctx.fillStyle = p.c ? '#fb7185' : '#38bdf8'; ctx.beginPath(); ctx.arc(x0 + p.x * uw, y0 - p.y * uh, 4, 0, Math.PI * 2); ctx.fill(); });
+  }
+
+  /* =========================================================
+     SLIDE 14: 3D KNN (USER-SELECTABLE TEST POINT)
+  ========================================================= */
+  const s14 = setupCanvas('c-s14');
+  const s14St = { mode: 'clf', yaw: 0.62, pitch: 0.38 };
+  attachDragRotation(s14.c, s14St);
+  const s14kEl = document.getElementById('s14-k');
+  const s14xEl = document.getElementById('s14-x'), s14yEl = document.getElementById('s14-y'), s14zEl = document.getElementById('s14-z');
+  const s14Pts = Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2, r = 1.4 + (i % 3) * 0.9;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r, z = ((i % 5) - 2) * 1.1;
+    const c = x + z > 0 ? 0 : 1;
+    const val = 50 + 6 * x + 5 * z + 3 * y;
+    return { x, y, z, c, val };
+  });
+  document.getElementById('s14-clf').addEventListener('click', (e) => { s14St.mode = 'clf'; e.target.classList.add('primary'); document.getElementById('s14-reg').classList.remove('active'); });
+  document.getElementById('s14-reg').addEventListener('click', (e) => { s14St.mode = 'reg'; e.target.classList.add('active'); document.getElementById('s14-clf').classList.remove('primary'); });
+  document.getElementById('s14-rand').addEventListener('click', () => {
+    const rnd = () => (Math.round((Math.random() * 6 - 3) * 5) / 5).toFixed(1);
+    s14xEl.value = rnd(); s14yEl.value = rnd(); s14zEl.value = rnd();
+  });
+
+  function drawS14() {
+    const K = +s14kEl.value, q = { x: +s14xEl.value, y: +s14yEl.value, z: +s14zEl.value };
+    document.getElementById('s14-kv').textContent = `K = ${K}`;
+    document.getElementById('s14-xv').textContent = q.x.toFixed(1);
+    document.getElementById('s14-yv').textContent = q.y.toFixed(1);
+    document.getElementById('s14-zv').textContent = q.z.toFixed(1);
+    document.getElementById('s14-coords').textContent = `Query: (${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)})`;
+
+    const { ctx, w, h } = s14; ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 + 10, sc = Math.min(w, h) * 0.088;
+    draw3DAxes(ctx, s14St.yaw, s14St.pitch, cx, cy, sc, 'X (x₁)', 'Y (x₂)', 'Z (x₃)', 4.2);
+
+    const ranked = s14Pts.map(p => ({ ...p, d: Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) })).sort((a, b) => a.d - b.d);
+    const near = ranked.slice(0, K), R = near[near.length - 1].d;
+    const qp = project3D(q.x, q.y, q.z, s14St.yaw, s14St.pitch, cx, cy, sc);
+
+    const drawRing = (fn, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const a = (i / 40) * Math.PI * 2, [dx, dy, dz] = fn(a);
+        const p = project3D(q.x + dx, q.y + dy, q.z + dz, s14St.yaw, s14St.pitch, cx, cy, sc);
+        i === 0 ? ctx.moveTo(p.px, p.py) : ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+    };
+    drawRing(a => [Math.cos(a) * R, Math.sin(a) * R, 0], 'rgba(251,191,36,0.75)');
+    drawRing(a => [Math.cos(a) * R, 0, Math.sin(a) * R], 'rgba(56,189,248,0.5)');
+    drawRing(a => [0, Math.cos(a) * R, Math.sin(a) * R], 'rgba(167,139,250,0.5)');
+
+    ranked.forEach((pt, idx) => {
+      const p = project3D(pt.x, pt.y, pt.z, s14St.yaw, s14St.pitch, cx, cy, sc);
+      if (idx < K) {
+        ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(qp.px, qp.py); ctx.lineTo(p.px, p.py); ctx.stroke();
+      }
+      ctx.fillStyle = s14St.mode === 'clf' ? (pt.c === 0 ? '#38bdf8' : '#fb7185') : `hsl(${Math.max(10, Math.min(200, (pt.val - 20) * 3))}, 85%, 60%)`;
+      ctx.beginPath(); ctx.arc(p.px, p.py, (idx < K ? 6 : 4) * p.scale, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(qp.px, qp.py, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    const lbl = document.getElementById('s14-mode-lbl'), det = document.getElementById('s14-detail'), pr = document.getElementById('s14-pred');
+    const dists = near.slice(0, 3).map(p => p.d.toFixed(1)).join(', ') + (K > 3 ? '...' : '');
+    if (s14St.mode === 'clf') {
+      const cA = near.filter(p => p.c === 0).length, cB = K - cA;
+      lbl.textContent = '3D CLASSIFIER OUTPUT';
+      det.textContent = `Nearest d: [${dists}] | Votes: ${cA} Cyan, ${cB} Rose`;
+      pr.textContent = cA >= cB ? 'Class A (Cyan)' : 'Class B (Rose)';
+      pr.style.color = cA >= cB ? 'var(--cyan)' : 'var(--rose)';
+    } else {
+      const avg = near.reduce((a, p) => a + p.val, 0) / K;
+      lbl.textContent = '3D REGRESSOR OUTPUT';
+      det.textContent = `Nearest d: [${dists}] | Mean of ${K} values`;
+      pr.textContent = `ŷ = ${avg.toFixed(2)}`;
+      pr.style.color = 'var(--amber)';
+    }
+  }
+
+  /* =========================================================
+     SLIDE 15: SVC — DUAL C CONVENTION (ISLR BUDGET vs SKLEARN PENALTY)
+  ========================================================= */
+  const s15 = setupCanvas('c-s15');
+  let s15Conv = 'islr'; // Default: ISLR Budget C (bigger C -> broader margin!)
+  const s15cEl = document.getElementById('s15-c');
+  document.getElementById('s15-islr').addEventListener('click', (e) => { s15Conv = 'islr'; e.target.classList.add('active'); document.getElementById('s15-skl').classList.remove('active'); });
+  document.getElementById('s15-skl').addEventListener('click', (e) => { s15Conv = 'skl'; e.target.classList.add('active'); document.getElementById('s15-islr').classList.remove('active'); });
+  const s15Pts = [
+    [0.18,0.78,0],[0.26,0.62,0],[0.38,0.55,0],[0.22,0.38,0],[0.48,0.52,0],
+    [0.62,0.48,1],[0.74,0.34,1],[0.82,0.22,1],[0.76,0.62,1],[0.54,0.44,1]
+  ];
+  function drawS15(t) {
+    const C = +s15cEl.value;
+    document.getElementById('s15-cv').textContent = `C = ${C}`;
+    const { ctx, w, h } = s15; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 44, 18, 16, 30, w, h, 'Feature x₁', 'Feature x₂');
+    const x0 = 44, y0 = h - 30, uw = w - 62, uh = h - 46;
+    // Normalized tolerance in [0, 1]
+    const tol = s15Conv === 'islr' ? (C - 1) / 9 : (10 - C) / 9;
+    const halfW = lerp(0.05, 0.22, tol);
+    document.getElementById('s15-mw').textContent = halfW > 0.15 ? 'Broader (Tolerant)' : halfW > 0.09 ? 'Medium' : 'Narrower (Strict)';
+
+    ctx.fillStyle = 'rgba(167,139,250,0.16)';
+    ctx.beginPath();
+    ctx.moveTo(x0 + (0.42 - halfW) * uw, 16); ctx.lineTo(x0 + (0.42 + halfW) * uw, 16);
+    ctx.lineTo(x0 + (0.58 + halfW) * uw, y0); ctx.lineTo(x0 + (0.58 - halfW) * uw, y0);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(x0 + 0.42 * uw, 16); ctx.lineTo(x0 + 0.58 * uw, y0); ctx.stroke();
+    ctx.strokeStyle = 'rgba(167,139,250,0.7)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x0 + (0.42 - halfW) * uw, 16); ctx.lineTo(x0 + (0.58 - halfW) * uw, y0);
+    ctx.moveTo(x0 + (0.42 + halfW) * uw, 16); ctx.lineTo(x0 + (0.58 + halfW) * uw, y0);
+    ctx.stroke(); ctx.setLineDash([]);
+
+    const pulse = 9 + Math.sin(t * 0.006) * 2;
+    let viols = 0;
+    s15Pts.forEach(([px, py, c]) => {
+      const sx = x0 + px * uw, sy = y0 - py * uh;
+      const lineX = lerp(0.42, 0.58, 1 - py);
+      const inMargin = Math.abs(px - lineX) <= halfW + 0.015;
+      if (inMargin) {
+        viols++;
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(sx, sy, pulse, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = c ? '#38bdf8' : '#fb7185'; ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+    });
+    document.getElementById('s15-viol').textContent = `${viols} Support / Margin Pts`;
+  }
+
+  /* =========================================================
+     SLIDE 16: RBF KERNEL SIMILARITY VISUALIZER
+  ========================================================= */
+  const s16 = setupCanvas('c-s16');
+  const s16gEl = document.getElementById('s16-g');
+  function drawS16() {
+    const g = +s16gEl.value;
+    document.getElementById('s16-gv').textContent = g.toFixed(1);
+    const k1 = Math.exp(-g * 1), k3 = Math.exp(-g * 9);
+    document.getElementById('s16-info').textContent = `d=1 → K=${k1.toFixed(3)} | d=3 → K=${k3.toFixed(3)}`;
+
+    const { ctx, w, h } = s16; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 48, 20, 20, 32, w, h, 'Distance ‖x₁ − x₂‖ (0 to 4)', 'Kernel Similarity K(x₁, x₂)');
+    const toX = d => 48 + (d / 4) * (w - 68), toY = k => (h - 32) - k * (h - 56);
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 3; ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const d = (i / 100) * 4, k = Math.exp(-g * d * d);
+      i === 0 ? ctx.moveTo(toX(d), toY(k)) : ctx.lineTo(toX(d), toY(k));
+    }
+    ctx.stroke();
+    // Highlight d=0, d=1, d=3
+    [[0, 1], [1, k1], [3, k3]].forEach(([d, k]) => {
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(toX(d), toY(k), 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`d=${d}: ${k.toFixed(2)}`, toX(d) + 7, toY(k) - 4);
+    });
+  }
+
+  /* =========================================================
+     SLIDE 17: 3-STAGE KERNEL TRICK (2D RINGS -> 3D PLANE)
+  ========================================================= */
+  const s17 = setupCanvas('c-s17');
+  const s17St = { stage: 0, morph: 0, yaw: 0.62, pitch: 0.40 };
+  attachDragRotation(s17.c, s17St);
+  const s17Pts = [];
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, r = 0.42 + (i % 2) * 0.12; s17Pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, c: 0 }); }
+  for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, r = 1.25 + (i % 2) * 0.14; s17Pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, c: 1 }); }
+  const s17Meta = [
+    { badge: 'STAGE 1: 2D NON-SEPARABLE', col: 'rose', acc: '52%', bnd: '2D Line', hint: 'Stage 1: Straight line fails', txt: 'In 2D input space (x₁, x₂), inner Cyan points are trapped inside an outer Rose ring. <strong>No straight line can separate them!</strong>' },
+    { badge: 'STAGE 2: 3D FEATURE LIFT', col: 'violet', acc: '100% ✓', bnd: '3D Hyperplane', hint: 'Stage 2: Drag to rotate 3D paraboloid', txt: 'Lifting by <strong>z = x₁² + x₂²</strong> raises the outer Rose ring high while Cyan stays low. A <strong>flat 3D hyperplane</strong> now separates them cleanly!' },
+    { badge: 'STAGE 3: 3D PLANE → 2D CIRCLE', col: 'emerald', acc: '100% ✓', bnd: '2D Circle', hint: 'Stage 3: 3D slice projected onto 2D floor', txt: 'Projecting the flat 3D hyperplane back onto the 2D floor creates a <strong>circular non-linear boundary</strong>!' }
+  ];
+  document.querySelectorAll('[data-s17]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      s17St.stage = +btn.dataset.s17;
+      document.querySelectorAll('[data-s17]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const m = s17Meta[s17St.stage];
+      const bd = document.getElementById('s17-badge'); bd.textContent = m.badge; bd.className = `badge ${m.col}`;
+      document.getElementById('s17-text').innerHTML = m.txt;
+      document.getElementById('s17-acc').textContent = m.acc;
+      document.getElementById('s17-acc').style.color = `var(--${m.col})`;
+      document.getElementById('s17-bnd').textContent = m.bnd;
+      document.getElementById('s17-hint').textContent = m.hint;
+    });
+  });
+  function drawS17(t) {
+    s17St.morph = lerp(s17St.morph, s17St.stage === 1 ? 1 : 0, 0.065);
+    const m = s17St.morph, { ctx, w, h } = s17; ctx.clearRect(0, 0, w, h);
+    if (m < 0.03) {
+      draw2DAxes(ctx, 46, 18, 18, 32, w, h, 'X (x₁)', 'Y (x₂)');
+      const cx = 46 + (w - 64) / 2, cy = 18 + (h - 50) / 2, sc = Math.min(w - 64, h - 50) * 0.28;
+      if (s17St.stage === 0) {
+        const ang = t * 0.0012;
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.6; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.moveTo(cx - Math.cos(ang) * sc * 1.6, cy - Math.sin(ang) * sc * 1.6);
+        ctx.lineTo(cx + Math.cos(ang) * sc * 1.6, cy + Math.sin(ang) * sc * 1.6); ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = 'rgba(52,211,153,0.14)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, sc * 0.92, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      s17Pts.forEach(p => { ctx.fillStyle = p.c ? '#fb7185' : '#38bdf8'; ctx.beginPath(); ctx.arc(cx + p.x * sc, cy - p.y * sc, 5.5, 0, Math.PI * 2); ctx.fill(); });
+    } else {
+      const cx = w / 2, cy = h / 2 + 32 * m, sc = Math.min(w, h) * 0.21;
+      const yaw = lerp(0, s17St.yaw, m), pitch = lerp(Math.PI / 2 - 0.02, s17St.pitch, m);
+      draw3DAxes(ctx, yaw, pitch, cx, cy, sc, 'X (x₁)', 'Y (x₂)', 'Z (x₁² + x₂²)', 1.85);
+      const planeZ = 0.85 * m;
+      const corners = [[-1.6,-1.6],[1.6,-1.6],[1.6,1.6],[-1.6,1.6]].map(([x,y]) => project3D(x, y, planeZ, yaw, pitch, cx, cy, sc));
+      ctx.fillStyle = `rgba(167,139,250,${0.24 * m})`; ctx.strokeStyle = `rgba(167,139,250,${0.9 * m})`; ctx.lineWidth = 2;
+      ctx.beginPath(); corners.forEach((p, i) => i ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py)); ctx.closePath(); ctx.fill(); ctx.stroke();
+      s17Pts.forEach(pt => {
+        const z = (pt.x * pt.x + pt.y * pt.y) * 0.85 * m;
+        const p = project3D(pt.x, pt.y, z, yaw, pitch, cx, cy, sc);
+        ctx.fillStyle = pt.c ? '#fb7185' : '#38bdf8';
+        ctx.beginPath(); ctx.arc(p.px, p.py, 5.5 * p.scale, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+  }
+
+  /* =========================================================
+     SLIDE 18 (NEW!): NON-LINEAR SVM CONTOUR SANDBOX
+  ========================================================= */
+  const s18Svm = setupCanvas('c-s18-svm');
+  let s18DS = 'moons', s18Kern = 'rbf';
+  const s18gEl = document.getElementById('s18-gamma');
+  const s18Datasets = {
+    moons: [
+      ...Array.from({ length: 12 }, (_, i) => { const a = (i / 11) * Math.PI; return [Math.cos(a) - 0.45, Math.sin(a) - 0.15, 1]; }),
+      ...Array.from({ length: 12 }, (_, i) => { const a = (i / 11) * Math.PI; return [0.45 - Math.cos(a), 0.15 - Math.sin(a), -1]; })
+    ],
+    xor: [
+      [-1.0, 1.0, 1], [-0.7, 0.8, 1], [-1.2, 0.6, 1], [1.0, -1.0, 1], [0.7, -0.8, 1], [1.2, -0.6, 1],
+      [1.0, 1.0, -1], [0.7, 0.8, -1], [1.2, 0.6, -1], [-1.0, -1.0, -1], [-0.7, -0.8, -1], [-1.2, -0.6, -1]
+    ],
+    rings: [
+      ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return [Math.cos(a) * 0.45, Math.sin(a) * 0.45, 1]; }),
+      ...Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return [Math.cos(a) * 1.25, Math.sin(a) * 1.25, -1]; })
+    ]
+  };
+  document.querySelectorAll('[data-s18d]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      s18DS = btn.dataset.s18d;
+      document.querySelectorAll('[data-s18d]').forEach(b => b.classList.remove('primary'));
+      btn.classList.add('primary');
+    });
+  });
+  document.querySelectorAll('[data-s18k]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      s18Kern = btn.dataset.s18k;
+      document.querySelectorAll('[data-s18k]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  function evalS18Field(x, y, pts, kern, gamma) {
+    if (kern === 'linear') {
+      // Best simple linear cut fails on non-linear data
+      return 0.6 * x + 0.8 * y;
+    } else if (kern === 'poly') {
+      if (s18DS === 'xor') return -(x * y);
+      if (s18DS === 'rings') return 0.72 - (x * x + y * y);
+      return y - 0.55 * Math.sin(x * 1.8) + 0.15 * x * x * x;
+    } else {
+      // Authentic RBF Potential Sum: f(x) = sum(y_i * exp(-gamma * ||x - x_i||^2))
+      let sum = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const dx = x - pts[i][0], dy = y - pts[i][1];
+        sum += pts[i][2] * Math.exp(-gamma * (dx * dx + dy * dy));
+      }
+      return sum;
+    }
+  }
+
+  function drawS18Svm() {
+    const gamma = +s18gEl.value;
+    document.getElementById('s18-gv').textContent = gamma.toFixed(1);
+    const st = document.getElementById('s18-status');
+    st.textContent = s18Kern === 'linear'
+      ? 'Linear Kernel fails — straight line cannot bend!'
+      : s18Kern === 'poly'
+        ? 'Polynomial Kernel bends into smooth cubic/hyperbolic curves!'
+        : `RBF Kernel (γ=${gamma.toFixed(1)}): zero-equipotential contour f(x₁,x₂)=0!`;
+    st.style.color = s18Kern === 'linear' ? 'var(--rose)' : 'var(--emerald)';
+
+    const { ctx, w, h } = s18Svm; ctx.clearRect(0, 0, w, h);
+    const x0 = 44, y0 = h - 32, uw = w - 62, uh = h - 50;
+    const pts = s18Datasets[s18DS];
+    const step = 10;
+    for (let gx = x0; gx < x0 + uw; gx += step) {
+      for (let gy = 18; gy < y0; gy += step) {
+        const nx = -1.8 + ((gx - x0) / uw) * 3.6;
+        const ny = 1.8 - ((gy - 18) / uh) * 3.6;
+        const val = evalS18Field(nx, ny, pts, s18Kern, gamma);
+        if (Math.abs(val) < 0.08) {
+          ctx.fillStyle = '#fbbf24'; // Crisp f(x,y) = 0 contour line!
+        } else {
+          ctx.fillStyle = val > 0 ? 'rgba(56,189,248,0.22)' : 'rgba(251,113,133,0.22)';
+        }
+        ctx.fillRect(gx, gy, step, step);
+      }
+    }
+    draw2DAxes(ctx, 44, 18, 18, 32, w, h, 'Feature x₁', 'Feature x₂');
+    pts.forEach(([px, py, c]) => {
+      const sx = x0 + ((px + 1.8) / 3.6) * uw, sy = 18 + ((1.8 - py) / 3.6) * uh;
+      ctx.fillStyle = c > 0 ? '#38bdf8' : '#fb7185'; ctx.strokeStyle = '#0b1120'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+  }
+
+  /* =========================================================
+     SLIDE 19: REGRESSION EVALUATION (SSE, SST, RMSE, R2, MAPE)
+  ========================================================= */
+  const s19Reg = setupCanvas('c-s19-reg');
+  const s19OutEl = document.getElementById('s19-out');
+  const s19Base = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  function drawS19Reg() {
+    const delta = +s19OutEl.value;
+    document.getElementById('s19-ov').textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1);
+    const pts = s19Base.map((x, i) => {
+      const pred = 1.5 + 0.85 * x;
+      let actual = pred + Math.sin(i * 3.1) * 0.45;
+      if (i === 7) actual += delta;
+      return { x, pred, actual };
+    });
+    const meanY = pts.reduce((a, p) => a + p.actual, 0) / pts.length;
+    const sse = pts.reduce((a, p) => a + (p.actual - p.pred) ** 2, 0);
+    const sst = pts.reduce((a, p) => a + (p.actual - meanY) ** 2, 0);
+    const rmse = Math.sqrt(sse / pts.length);
+    const r2 = 1 - sse / Math.max(0.001, sst);
+    const mape = (pts.reduce((a, p) => a + Math.abs((p.actual - p.pred) / Math.max(0.2, Math.abs(p.actual))), 0) / pts.length) * 100;
+    document.getElementById('s19-ss').textContent = `${sse.toFixed(1)} / ${sst.toFixed(1)}`;
+    document.getElementById('s19-rmse').textContent = rmse.toFixed(2);
+    document.getElementById('s19-r2').textContent = r2.toFixed(2);
+    document.getElementById('s19-mape').textContent = mape.toFixed(1) + '%';
+
+    const { ctx, w, h } = s19Reg; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 46, 18, 18, 32, w, h, 'Feature x', 'Target y');
+    const toX = x => 46 + (x / 11) * (w - 64), toY = y => (h - 32) - ((y + 1) / 18) * (h - 50);
+    // Flat Mean y_bar baseline (SST)
+    ctx.strokeStyle = 'rgba(251,191,36,0.65)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(46, toY(meanY)); ctx.lineTo(w - 18, toY(meanY)); ctx.stroke(); ctx.setLineDash([]);
+    // Fitted line
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(toX(0.5), toY(1.5 + 0.85 * 0.5)); ctx.lineTo(toX(10.5), toY(1.5 + 0.85 * 10.5)); ctx.stroke();
+    pts.forEach((p, i) => {
+      const isOut = i === 7 && Math.abs(delta) > 0.1;
+      ctx.strokeStyle = isOut ? '#fb7185' : 'rgba(251,113,133,0.6)'; ctx.lineWidth = isOut ? 2.6 : 1.5; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(toX(p.x), toY(p.actual)); ctx.lineTo(toX(p.x), toY(p.pred)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = isOut ? '#fb7185' : '#fff';
+      ctx.beginPath(); ctx.arc(toX(p.x), toY(p.actual), isOut ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  /* =========================================================
+     SLIDE 20: CLASSIFICATION METRICS & CONFUSION MATRIX
+  ========================================================= */
+  const s20Cm = setupCanvas('c-s20-cm');
+  const s20El = { tp: document.getElementById('s20-tp'), fn: document.getElementById('s20-fn'), fp: document.getElementById('s20-fp'), tn: document.getElementById('s20-tn') };
+  const s20Presets = { bal: [45, 5, 5, 45], trap: [0, 1, 0, 99], rec: [48, 2, 18, 32] };
+  document.querySelectorAll('[data-s20]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [tp, fn, fp, tn] = s20Presets[btn.dataset.s20];
+      s20El.tp.value = tp; s20El.fn.value = fn; s20El.fp.value = fp; s20El.tn.value = tn;
+    });
+  });
+  function drawS20Cm() {
+    const tp = +s20El.tp.value, fn = +s20El.fn.value, fp = +s20El.fp.value, tn = +s20El.tn.value;
+    document.getElementById('cm-tp-v').textContent = tp; document.getElementById('cm-fn-v').textContent = fn;
+    document.getElementById('cm-fp-v').textContent = fp; document.getElementById('cm-tn-v').textContent = tn;
+    const tot = Math.max(1, tp + fn + fp + tn);
+    const acc = (tp + tn) / tot, prec = tp + fp ? tp / (tp + fp) : 0, rec = tp + fn ? tp / (tp + fn) : 0;
+    const f1 = prec + rec ? (2 * prec * rec) / (prec + rec) : 0;
+    const bars = [
+      { lbl: 'Accuracy', val: acc, col: '#38bdf8' },
+      { lbl: 'Precision', val: prec, col: '#fbbf24' },
+      { lbl: 'Recall', val: rec, col: '#34d399' },
+      { lbl: 'F1 Score', val: f1, col: '#a78bfa' }
+    ];
+    const { ctx, w, h } = s20Cm; ctx.clearRect(0, 0, w, h);
+    draw2DAxes(ctx, 48, 18, 24, 36, w, h, 'Classification Metric', 'Score (0% – 100%)');
+    const x0 = 48, y0 = h - 36, uw = w - 66, uh = h - 60, bw = uw / 6;
+    bars.forEach((b, i) => {
+      const bx = x0 + (i + 0.5) * (uw / 4) - bw / 2, bh = b.val * uh;
+      ctx.fillStyle = b.col + 'cc'; ctx.beginPath(); ctx.roundRect(bx, y0 - bh, bw, bh, [6, 6, 0, 0]); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(Math.round(b.val * 100) + '%', bx + bw / 2, y0 - bh - 6);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '11px sans-serif';
+      ctx.fillText(b.lbl, bx + bw / 2, y0 + 16);
+    });
+  }
+
+  /* =========================================================
+     3. MAIN 60FPS ANIMATION LOOP (RENDERS ACTIVE SLIDE ONLY)
+  ========================================================= */
+  function loop(t) {
+    switch (currentSlide) {
+      case 0: drawS1(); break;
+      case 1: drawS2(t); break;
+      case 2: drawS3(); break;
+      case 3: drawS4(); break;
+      case 4: drawS5(); break;
+      case 5: drawS6(); break;
+      case 6: drawS7(); break;
+      case 7: drawS8(); break;
+      case 8: drawS9(); break;
+      case 9: drawS10(); break;
+      case 10: drawS11(); break;
+      case 11: drawS12(); break;
+      case 12: drawS13(); break;
+      case 13: drawS14(); break;
+      case 14: drawS15(t); break;
+      case 15: drawS16(); break;
+      case 16: drawS17(t); break;
+      case 17: drawS18Svm(); break;
+      case 18: drawS19Reg(); break;
+      case 19: drawS20Cm(); break;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  window.onload = () => {
+    resizeAllCanvases();
+    goToSlide(0);
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>
